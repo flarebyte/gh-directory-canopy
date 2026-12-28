@@ -1,5 +1,6 @@
 locator: internal/canopy/run.go
 meta:
+  architecture_notes: A single runner shares dependency preparation across ordered script invocations.
   function_list:
     - executeRules
     - scriptHelp
@@ -13,6 +14,5 @@ meta:
     - scriptReportwithError
     - scriptRunnerexecute
   purpose: Orchestrate selected rules and validator invocations.
-  architecture_notes: A single runner shares dependency preparation across ordered script invocations.
   responsibilities:
     - Build script requests and classify every response or execution error.
