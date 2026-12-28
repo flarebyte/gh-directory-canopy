@@ -61,11 +61,11 @@ export type ScriptResponse =
   | (ReportFiles & { command: "validate"; version: number; status: "valid" })
   | (ReportFiles & { command: "run"; version: number; status: "completed"; checks: CheckResult[] });
 
-export interface CheckLocation {
-  file: string;
-  line?: number;
-  column?: number; // Requires line. Both coordinates are positive integers.
-}
+// Coordinates are positive integers. A column requires a line.
+export type CheckLocation = { file: string } & (
+  | { line?: never; column?: never }
+  | { line: number; column?: number }
+);
 
 export type CheckResult =
   | { test: string; action: "pass" | "skip"; message?: string; location?: CheckLocation }
@@ -83,7 +83,7 @@ export interface RunReport {
     name: string;
     scripts: (
       | (ReportFiles & { name: string; path: string; status: "pass" | "fail"; checks: CheckResult[] })
-      | (ReportFiles & { name: string; path: string; status: "invalid"; version: number; issues: ValidationIssue[] })
+      | (ReportFiles & { name: string; path: string; status: "invalid"; version: number; issues: InvalidResponse["issues"] })
       | { name: string; path: string; status: "error"; error: string }
     )[];
   }[];
@@ -218,6 +218,30 @@ export const invalidValues: InvalidResponse = {
 
 export const validValues: ScriptResponse = {
   "command": "validate", "version": 2, "status": "valid"
+};
+
+// JSON output from validate api-source with an invalid requiredPath.
+export const validationReport: RunReport = {
+  "status": "fail",
+  "durationMs": 25,
+  "tests": 0,
+  "failed": 0,
+  "skipped": 0,
+  "errors": 0,
+  "invalid": 1,
+  "rules": [{
+    "name": "api-source",
+    "scripts": [
+      {
+        "name": "required-path",
+        "path": "script/check_required_path.py",
+        "status": "invalid",
+        "version": invalidValues.version,
+        "issues": invalidValues.issues
+      },
+      {"name": "api-filenames", "path": "script/check_api_names.ts", "status": "pass", "checks": []}
+    ]
+  }]
 };
 
 // Response when the CUE entry still pins version 1.

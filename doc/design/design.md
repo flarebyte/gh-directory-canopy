@@ -39,9 +39,9 @@ gh directory-canopy --help extra
 gh directory-canopy run api-source
 gh directory-canopy run --all
 
-# Replay a captured request directly from a project checkout.
-python3 script/check_required_path.py < request.json
-bun --no-install run script/check_api_names.ts < request.json
+# Replay a request captured for each script from the project checkout.
+python3 script/check_required_path.py < required-path-request.json
+bun --no-install run script/check_api_names.ts < api-filenames-request.json
 
 # Run integration tests with the repository's configured Flarebyte runtime.
 gh flarebyte e2e
@@ -75,8 +75,8 @@ gh directory-canopy describe --all --format json
 | --- | --- | --- | --- |
 | directory-reference | Maintain a reference of a project's directory structure. | project-purpose | goal |
 | cli.usage | With no arguments or a single help flag (--help or -h) print usage to standard output and return exit status 0. | cli-help | implemented |
-| cli.usage | For any other arguments print a usage error to standard error and return exit status 2. | cli-invalid-arguments | implemented |
-| directory-reference.configuration | Read .gh-directory-canopy.cue from the project root alongside .gh-flarebyte.cue. | root-configuration | specified |
+| cli.usage | The initial help-only executable rejects all other arguments with a usage error on standard error and exit status 2. | cli-invalid-arguments | implemented |
+| directory-reference.configuration | Read .gh-directory-canopy.cue from the project root. It can coexist with .gh-flarebyte.cue without requiring that file. | root-configuration | specified |
 | directory-reference.configuration | Each rule has name, description, purpose, architecture_notes, and responsibilities. Use name to identify the rule, description to summarize its scope, purpose to explain why the files exist, architecture_notes to describe their architectural role, and responsibilities to list what they own. | rule-metadata | specified |
 | directory-reference.filtering | Each rule independently selects candidate files through its optional filters. Directory filters match file ancestors. | rule-selection | specified |
 | directory-reference.filtering | Match case-sensitive project-relative paths with forward slashes. | relative-paths | specified |
@@ -84,12 +84,12 @@ gh directory-canopy describe --all --format json
 | directory-reference.filtering | Reject a candidate when any value in any non-empty exclude property matches. Exclusion takes precedence over inclusion. | exclude-logic | specified |
 | directory-reference.filtering | Use path.Ext and compare the final extension exactly, including its leading dot. An empty string matches paths without an extension as determined by path.Ext. | file-extensions | specified |
 | directory-reference.filtering | Match each name pattern against path.Base using path.Match regardless of directory depth. | file-names | specified |
-| directory-reference.filtering | Use strings.HasPrefix against the whole relative path. A prefix is a literal directory path ending in a forward slash and matches descendant files at any depth. | literal-prefixes | specified |
+| directory-reference.filtering | Use strings.HasPrefix against the whole relative path. Require a literal project-relative directory path with forward slashes, exactly one trailing slash, and no empty, dot, or parent segments. Match descendants at any depth. | literal-prefixes | specified |
 | directory-reference.filtering | Split the parent path into slash-separated components and use path.Match independently on each component. Root-level files have no parent components to match. | directory-components | specified |
 | directory-reference.filtering | Use Go standard-library path.Match for globs, including *, ?, and character classes. Double stars have no recursive meaning. Brace expansion and pattern negation are unsupported. | glob-syntax | specified |
-| directory-reference.filtering | Report invalid path.Match patterns and invalid directory prefixes as configuration errors before matching any paths. | invalid-filter | specified |
+| directory-reference.filtering | Validate every path.Match pattern and directory prefix in configuration before selecting files, including when the candidate list is empty. | invalid-filter | specified |
 | directory-reference.execution | Run exactly one named rule with run <rule-name> or every rule with run --all. Rule names are unique and case-sensitive. Require exactly one selector. | run-selection | specified |
-| directory-reference.execution | Run selected rules and their scripts in configuration order. Compute file matches once per rule. Reuse the same metadata, files, and values for each script with its own configured version. Run scripts even when the file list is empty. Continue after script failures and report every outcome. | run-order | specified |
+| directory-reference.execution | Discover candidate files once per invocation. Run selected rules and their scripts in configuration order. Compute matches once per rule and reuse the same metadata, files, and values for each script with its own configured version. Run scripts even when the file list is empty. Continue after script failures and report every outcome. | run-order | specified |
 | directory-reference.execution | Each rule has one or more scripts. Require a non-empty script name unique within its rule, a project-relative path, and a version. Runtime and dependencies are optional. Rule values are an optional map with string keys shared by the rule's scripts. | script-configuration | specified |
 | directory-reference.execution | Resolve entry points and dependency roots within the project after following symlinks. Require regular script files with .py for python3 or .ts, .mts, .cts, or .tsx for bun. Execute directly with the project root as the working directory. | script-paths | specified |
 | directory-reference.execution | Default to python3. For uv dependencies require pyproject.toml and uv.lock, run uv sync --locked at the dependency root, and execute with uv run --project <root> --no-sync python3 <script> from the project root. | python-runtime | specified |
@@ -98,8 +98,8 @@ gh directory-canopy describe --all --format json
 | directory-reference.protocol | Read exactly one UTF-8 JSON object from standard output. Echo command and include the script's declared version. A completed run reports each check using test and action (pass, fail, or skip). A failed check requires a message and may include a project-relative file and one-based line and column. | script-result | specified |
 | directory-reference.protocol | A script exits zero after emitting a valid response, including invalid values and failed checks. Nonzero exit, missing or malformed JSON, or an invalid response is an execution error. Standard error is reserved for logs and runtime diagnostics. | script-exit | specified |
 | directory-reference.reporting | Exit 2 for invalid invocation, invalid configuration, or a script response with validation issues. Otherwise exit 1 for failed checks or execution errors and 0 for success. Keep configuration issues and execution errors separate from failed check counts. | report-status | specified |
-| directory-reference.reporting | Default to text using Flarebyte-style LINT PASS or LINT FAIL summaries with duration and test totals. per_test adds pass, fail, and skip rows. showPassed hides passing detail and summaries. Identify each failed check or execution error by rule and configured script name. Keep the script path and diagnostic details visible in both styles. | report-text | specified |
-| directory-reference.reporting | With devOutput.format set to json, emit one aggregate run or validation result on standard output with rule names, configured script names and paths, checks, validation issues, and execution errors. Include all outcomes and omit terminal formatting. Send runtime logs and command errors to standard error. | report-json | specified |
+| directory-reference.reporting | Write formatted run and validate reports to standard output, including check failures and execution errors. Use Flarebyte-style LINT PASS or LINT FAIL summaries with duration and totals. per_test adds pass, fail, and skip rows. showPassed hides passing detail and summaries. Identify failures by rule and configured script name, with the script path and diagnostic details. Send script logs and top-level command errors to standard error. | report-text | specified |
+| directory-reference.reporting | With devOutput.format set to json, emit one aggregate run or validation result on standard output once execution begins. Include rule names, script names and paths, checks, validation issues, and execution errors. Omit terminal formatting. Send runtime logs and top-level command errors to standard error. | report-json | specified |
 | directory-reference.protocol | Allow strings, arrays of strings (including empty arrays), finite JSON numbers, and booleans. Preserve types from CUE to JSON without coercion. Reject null, nested objects, and arrays containing non-string values. | rule-value-types | specified |
 | directory-reference.protocol | Canopy validates the shared value types before execution. Each script validates the keys it consumes and ignores the remaining keys so multiple scripts can share the rule's values. | rule-value-validation | specified |
 | directory-reference.protocol | Use a positive safe integer for the values contract version in the CUE script entry and the script. Require exact equality for validate and run. Reject mismatches before checking fields or running checks. Increment the script version when existing configuration needs to change. | script-version | specified |
@@ -109,7 +109,7 @@ gh directory-canopy describe --all --format json
 | directory-reference.protocol | Each issue includes a JSON Pointer into the request, a stable code (required, invalid_type, invalid_value, or version_mismatch), and a message explaining what to set or change. Include actual and expected versions in mismatch messages. | validation-issues | specified |
 | directory-reference.execution | Use script-help <rule-name> <script-name> to show a script's help and validate <rule-name> or validate --all to validate configured scripts without selecting files. Validate continues across scripts and reports all outcomes. Text help lists types and requiredness, and JSON help returns the structured script response. | script-inspection-cli | specified |
 | directory-reference.protocol | Canopy rejects a response whose command does not match the request. A successful validate or completed run must also echo the pinned version. Help and invalid responses can report a different version so developers can inspect and migrate. | response-version | specified |
-| directory-reference.reporting | Report blocked scripts as invalid with their version and issues. Text mode shows the rule and script names, issue field, code, message, and any migration advice. JSON mode retains those structured fields. Successful validate contributes no checks. | validation-report | specified |
+| directory-reference.reporting | Report blocked scripts as invalid with their version and issues. Text mode shows the rule and script names, issue field, code, message, and any migration advice. JSON mode retains those structured fields. Represent successful validate as a passing script with an empty check list. | validation-report | specified |
 | directory-reference.protocol | A run or validate response may include a reports array of distinct project-relative file paths. Scripts write and close each file before responding. Use forward slashes. Require each path to resolve to an existing regular file inside the project root after resolving symlinks. Treat invalid references as execution errors. | script-report-files | specified |
 | directory-reference.reporting | Preserve report paths on their script entry in aggregate JSON and print them with the rule and script name in text mode, including when showPassed hides passing summaries. Omitting reports or returning an empty list contributes no report paths. | report-file-discovery | specified |
 | directory-reference.execution | Set scriptTimeoutSeconds at the configuration root to change the 30-second default. A script entry can override it with timeoutSeconds. Both fields accept positive whole seconds. Reject zero, negative, or fractional values as configuration errors. | script-timeout-settings | specified |
@@ -118,7 +118,7 @@ gh directory-canopy describe --all --format json
 | directory-reference.reporting | With text color enabled, render passing check ticks and PASS in green and failing check crosses and FAIL in red. Keep the skipped-check symbol uncolored. Preserve the symbols and status words when color is disabled. NO_COLOR takes precedence and JSON mode has no ANSI color codes. | report-color | specified |
 | directory-reference.filtering | Use filter <rule-name> or filter --all to select files without launching scripts, preparing their dependencies, or requesting script help or validation. Use the same file discovery and matching logic as run. Require exactly one selector. | filter-selection | specified |
 | directory-reference.filtering | For one rule, text emits one relative file path per line and JSON emits an array of path strings. For all rules, text groups paths under rule headings and JSON emits an array of objects with rule and files fields. Preserve configuration order across rules and sort and deduplicate files within each rule. Include rules with no matches. A path may appear under multiple rules. | filter-output | specified |
-| directory-reference.filtering | Use filter --all --count to emit each rule's matching file count, including zero. Text emits one tab-separated rule name and count per line. JSON emits an array of objects with rule and count fields. Count each path once per rule and omit file paths from the output. | filter-count | specified |
+| directory-reference.filtering | Use filter --all --count to emit each rule's matching file count, including zero. Reject --count with a single rule selector. Text emits one tab-separated rule name and count per line. JSON emits an array of objects with rule and count fields. Count each path once per rule and omit file paths from the output. | filter-count | specified |
 | directory-reference.reporting | Use --format text or --format json to override devOutput.format for a filter invocation. Send results to standard output and errors to standard error. Exit 0 for successful filtering even when the result is empty, 1 for file discovery errors, and 2 for invalid arguments or configuration. | filter-format | specified |
 | directory-reference.configuration | Starting from the current working directory, walk upward and use the nearest ancestor with .gh-directory-canopy.cue as the project root. If no configuration is found, report a configuration error. Resolve configured paths from that root. | project-root-discovery | specified |
 | directory-reference.filtering | For run and filter, enumerate tracked files and untracked files that Git does not ignore from the project root. Use NUL-delimited git ls-files output and scope enumeration to the project subtree. Include tracked files even if an ignore rule matches them. Require the project root to be in a Git worktree. | candidate-discovery | specified |
@@ -127,6 +127,11 @@ gh directory-canopy describe --all --format json
 | directory-reference.configuration | Use describe <rule-name> or describe --all to read configured rule metadata without discovering files, preparing dependencies, or running scripts. Require exactly one selector and preserve configuration order for all rules. | describe-selection | specified |
 | directory-reference.reporting | Show rule name, description, purpose, architecture_notes, and responsibilities. Text uses labeled sections with one bullet per responsibility. JSON returns a metadata object for one rule and an array of those objects for all rules. Support --format text or --format json to override devOutput.format. | describe-output | specified |
 | directory-reference.reporting | Write described metadata to standard output. Write argument or configuration errors to standard error and exit 2. Successful description exits 0. | describe-errors | specified |
+| directory-reference.execution | Validate the configuration structure and selector before execution. Resolve script files and prepare runtimes and dependency roots only for selected scripts on run, validate, or script-help. Report failures to resolve or prepare a selected script as execution errors, with rule and script identity. | command-preflight | specified |
+| directory-reference.execution | Reject unknown rule or script names, repeated selectors, and conflicting selectors with exit status 2. Require non-empty rule and script names and disallow ASCII control characters and names beginning with a hyphen. | selector-errors | specified |
+| directory-reference.reporting | Count each pass, fail, and skip check in tests. Count failed checks in failed and skipped checks in skipped. Count script execution errors in errors and scripts blocked by validation in invalid. Aggregate status is fail if any of failed, errors, or invalid is nonzero. Include invalid in text summaries when it is nonzero. | output-totals | specified |
+| directory-reference.filtering | If a matched path contains a carriage return or newline, fail text list output before printing any paths and direct the user to JSON. JSON output and count mode still support those paths. Reject non-UTF-8 candidate paths during discovery because the script protocol requires UTF-8. | filter-text-paths | specified |
+| directory-reference.configuration | Reject unknown configuration fields outside the values map. Report the offending field in the diagnostic. Require the rule metadata and script fields shown as required in the configuration types. | configuration-fields | specified |
 
 ## Rule configuration and file selection
 
@@ -713,11 +718,11 @@ export type ScriptResponse =
   | (ReportFiles & { command: "validate"; version: number; status: "valid" })
   | (ReportFiles & { command: "run"; version: number; status: "completed"; checks: CheckResult[] });
 
-export interface CheckLocation {
-  file: string;
-  line?: number;
-  column?: number; // Requires line. Both coordinates are positive integers.
-}
+// Coordinates are positive integers. A column requires a line.
+export type CheckLocation = { file: string } & (
+  | { line?: never; column?: never }
+  | { line: number; column?: number }
+);
 
 export type CheckResult =
   | { test: string; action: "pass" | "skip"; message?: string; location?: CheckLocation }
@@ -735,7 +740,7 @@ export interface RunReport {
     name: string;
     scripts: (
       | (ReportFiles & { name: string; path: string; status: "pass" | "fail"; checks: CheckResult[] })
-      | (ReportFiles & { name: string; path: string; status: "invalid"; version: number; issues: ValidationIssue[] })
+      | (ReportFiles & { name: string; path: string; status: "invalid"; version: number; issues: InvalidResponse["issues"] })
       | { name: string; path: string; status: "error"; error: string }
     )[];
   }[];
@@ -870,6 +875,30 @@ export const invalidValues: InvalidResponse = {
 
 export const validValues: ScriptResponse = {
   "command": "validate", "version": 2, "status": "valid"
+};
+
+// JSON output from validate api-source with an invalid requiredPath.
+export const validationReport: RunReport = {
+  "status": "fail",
+  "durationMs": 25,
+  "tests": 0,
+  "failed": 0,
+  "skipped": 0,
+  "errors": 0,
+  "invalid": 1,
+  "rules": [{
+    "name": "api-source",
+    "scripts": [
+      {
+        "name": "required-path",
+        "path": "script/check_required_path.py",
+        "status": "invalid",
+        "version": invalidValues.version,
+        "issues": invalidValues.issues
+      },
+      {"name": "api-filenames", "path": "script/check_api_names.ts", "status": "pass", "checks": []}
+    ]
+  }]
 };
 
 // Response when the CUE entry still pins version 1.

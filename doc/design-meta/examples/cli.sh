@@ -11,9 +11,9 @@ gh directory-canopy --help extra
 gh directory-canopy run api-source
 gh directory-canopy run --all
 
-# Replay a captured request directly from a project checkout.
-python3 script/check_required_path.py < request.json
-bun --no-install run script/check_api_names.ts < request.json
+# Replay a request captured for each script from the project checkout.
+python3 script/check_required_path.py < required-path-request.json
+bun --no-install run script/check_api_names.ts < api-filenames-request.json
 
 # Run integration tests with the repository's configured Flarebyte runtime.
 gh flarebyte e2e
