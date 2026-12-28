@@ -2,7 +2,9 @@
 package canopy
 
 import (
+	"bytes"
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -106,8 +108,14 @@ func parseConfig(data []byte, filename string) (config, error) {
 	if err := value.Validate(cue.Concrete(true)); err != nil {
 		return config{}, fmt.Errorf("%s: %w", filename, err)
 	}
+	exported, err := value.MarshalJSON()
+	if err != nil {
+		return config{}, fmt.Errorf("%s: %w", filename, err)
+	}
 	var cfg config
-	if err := value.Decode(&cfg); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(exported))
+	decoder.UseNumber() // Preserve CUE decimals in requests rather than rounding through float64.
+	if err := decoder.Decode(&cfg); err != nil {
 		return config{}, fmt.Errorf("%s: %w", filename, err)
 	}
 	seen := make(map[string]bool)

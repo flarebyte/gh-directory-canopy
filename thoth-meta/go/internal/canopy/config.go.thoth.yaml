@@ -6,9 +6,11 @@ meta:
     - parseConfig
     - validateName
   import_files_list:
+    - bytes
     - cuelang.org/go/cue
     - cuelang.org/go/cue/cuecontext
     - embed
+    - encoding/json
     - errors
     - fmt
     - io/fs
