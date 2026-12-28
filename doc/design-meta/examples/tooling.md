@@ -1,3 +1,16 @@
+### Rule values
+
+`values` passes named settings to every script in a rule. The example uses
+`requiredPath: "src/modules/api/user.ts"` for a specific file,
+`minSelectedFiles: 2` for a minimum file-count threshold,
+`allowedExtensions: [".ts", ".tsx"]` for a list of extensions, and
+`requireLowercase: true` for a toggle.
+
+A validator defines which keys it uses and what they mean. For example, a
+file-count validator would require `minSelectedFiles` to be a non-negative
+integer. Canopy passes the number `2` as a JSON number and preserves the order
+of string arrays. An omitted `values` block yields `{}`.
+
 ### Runtime and test alignment
 
 Use the same tooling conventions as `gh flarebyte script` and `gh flarebyte e2e`. Canopy invokes the runtime directly to deliver the JSON request on stdin and capture the response. A script without a dependency block uses the installed runtime. For dependencies, use the same locked project and dependency root as the Flarebyte suite when the script tests share its packages. Keep Bun entry points in the Bun project when using an isolated dependency root so imports resolve from its installed dependencies.

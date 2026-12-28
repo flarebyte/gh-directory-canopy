@@ -14,9 +14,12 @@ export interface RuleMetadata {
 
 export interface CanopyRule extends RuleMetadata {
   filters?: FileFilters;
-  values?: Record<string, string>;
+  values?: RuleValues;
   scripts: [RuleScript, ...RuleScript[]];
 }
+
+export type RuleValue = string | string[] | number | boolean;
+export type RuleValues = Record<string, RuleValue>;
 
 export type RuleScript =
   | { name: string; path: string; runtime?: "python3"; dependencies?: { manager: "uv"; root: string } }

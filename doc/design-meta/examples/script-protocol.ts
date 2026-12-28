@@ -1,9 +1,9 @@
-import type { RuleMetadata } from "./configuration";
+import type { RuleMetadata, RuleValues } from "./configuration";
 
 export interface ScriptRequest {
   rule: RuleMetadata;
   files: string[];
-  values: Record<string, string>;
+  values: RuleValues;
 }
 
 export interface CheckLocation {
@@ -46,7 +46,12 @@ export const request: ScriptRequest = {
     "responsibilities": ["Parse incoming requests.", "Map application results to responses."]
   },
   "files": ["lib/api/view.tsx", "src/modules/api/user.ts"],
-  "values": {"requiredPath": "src/modules/api/user.ts"}
+  "values": {
+    "requiredPath": "src/modules/api/user.ts",
+    "minSelectedFiles": 2,
+    "allowedExtensions": [".ts", ".tsx"],
+    "requireLowercase": true
+  }
 };
 
 // JSON response from check_required_path.py for the request above.

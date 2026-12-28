@@ -80,7 +80,7 @@ gh flarebyte e2e
 | directory-reference.filtering | Report invalid path.Match patterns and invalid directory prefixes as configuration errors before matching any paths. | invalid-filter | specified |
 | directory-reference.execution | Run exactly one named rule with run <rule-name> or every rule with run --all. Rule names are unique and case-sensitive. Require exactly one selector. | run-selection | specified |
 | directory-reference.execution | Run selected rules and their scripts in configuration order. Compute file matches once per rule and share the same request with each script. Run scripts even when the file list is empty. Continue after script failures and report every outcome. | run-order | specified |
-| directory-reference.execution | Each rule has one or more scripts. A script has a non-empty name unique within its rule and a project-relative path. Runtime and dependencies are optional. Rule values are an optional string-to-string map shared by the rule's scripts. | script-configuration | specified |
+| directory-reference.execution | Each rule has one or more scripts. A script has a non-empty name unique within its rule and a project-relative path. Runtime and dependencies are optional. Rule values are an optional map with string keys shared by the rule's scripts. | script-configuration | specified |
 | directory-reference.execution | Resolve entry points and dependency roots within the project after following symlinks. Require regular script files with .py for python3 or .ts, .mts, .cts, or .tsx for bun. Execute directly with the project root as the working directory. | script-paths | specified |
 | directory-reference.execution | Default to python3. For uv dependencies require pyproject.toml and uv.lock, run uv sync --locked at the dependency root, and execute with uv run --project <root> --no-sync python3 <script> from the project root. | python-runtime | specified |
 | directory-reference.execution | For bun dependencies require package.json and bun.lock, run bun install --frozen-lockfile --ignore-scripts at the dependency root, and invoke bun --no-install run <script> from the project root. | bun-runtime | specified |
@@ -90,6 +90,8 @@ gh flarebyte e2e
 | directory-reference.reporting | Derive script and run status from the check actions and execution errors. Exit 0 when no check fails and no execution error occurs, 1 for failed checks or execution errors, and 2 for invalid invocation or configuration. | report-status | specified |
 | directory-reference.reporting | Default to text using Flarebyte-style LINT PASS or LINT FAIL summaries with duration and test totals. per_test adds pass, fail, and skip rows. showPassed hides passing detail and summaries. Identify each failed check or execution error by rule and configured script name. Keep the script path and diagnostic details visible in both styles. | report-text | specified |
 | directory-reference.reporting | With devOutput.format set to json, emit one aggregate result on standard output with rule names, configured script names and paths, checks, and execution errors. Include every check and suppress terminal formatting. Send runtime logs and command errors to standard error. | report-json | specified |
+| directory-reference.protocol | Allow strings, arrays of strings (including empty arrays), finite JSON numbers, and booleans. Preserve types from CUE to JSON without coercion. Reject null, nested objects, and arrays containing non-string values. | rule-value-types | specified |
+| directory-reference.protocol | Each script defines the meaning and constraints of the keys it uses. Canopy validates the shared value types before execution. | rule-value-validation | specified |
 
 ## Rule configuration and file selection
 
@@ -137,7 +139,10 @@ rules: [{
 		"Map application results to responses.",
 	]
 	values: {
-		requiredPath: "src/modules/api/user.ts"
+		requiredPath:     "src/modules/api/user.ts"
+		minSelectedFiles: 2
+		allowedExtensions: [".ts", ".tsx"]
+		requireLowercase: true
 	}
 	scripts: [{
 		name: "required-path"
@@ -199,9 +204,12 @@ export interface RuleMetadata {
 
 export interface CanopyRule extends RuleMetadata {
   filters?: FileFilters;
-  values?: Record<string, string>;
+  values?: RuleValues;
   scripts: [RuleScript, ...RuleScript[]];
 }
+
+export type RuleValue = string | string[] | number | boolean;
+export type RuleValues = Record<string, RuleValue>;
 
 export type RuleScript =
   | { name: string; path: string; runtime?: "python3"; dependencies?: { manager: "uv"; root: string } }
@@ -279,6 +287,19 @@ sys.stdout.write("\n")
 #### Runtime and output conventions
 
 ```markdown
+### Rule values
+
+`values` passes named settings to every script in a rule. The example uses
+`requiredPath: "src/modules/api/user.ts"` for a specific file,
+`minSelectedFiles: 2` for a minimum file-count threshold,
+`allowedExtensions: [".ts", ".tsx"]` for a list of extensions, and
+`requireLowercase: true` for a toggle.
+
+A validator defines which keys it uses and what they mean. For example, a
+file-count validator would require `minSelectedFiles` to be a non-negative
+integer. Canopy passes the number `2` as a JSON number and preserves the order
+of string arrays. An omitted `values` block yields `{}`.
+
 ### Runtime and test alignment
 
 Use the same tooling conventions as `gh flarebyte script` and `gh flarebyte e2e`. Canopy invokes the runtime directly to deliver the JSON request on stdin and capture the response. A script without a dependency block uses the installed runtime. For dependencies, use the same locked project and dependency root as the Flarebyte suite when the script tests share its packages. Keep Bun entry points in the Bun project when using an isolated dependency root so imports resolve from its installed dependencies.
@@ -318,12 +339,12 @@ Set `devOutput.format: "json"` for machine-readable output. This is a Canopy set
 #### Script request, responses, and aggregate JSON report
 
 ```ts
-import type { RuleMetadata } from "./configuration";
+import type { RuleMetadata, RuleValues } from "./configuration";
 
 export interface ScriptRequest {
   rule: RuleMetadata;
   files: string[];
-  values: Record<string, string>;
+  values: RuleValues;
 }
 
 export interface CheckLocation {
@@ -366,7 +387,12 @@ export const request: ScriptRequest = {
     "responsibilities": ["Parse incoming requests.", "Map application results to responses."]
   },
   "files": ["lib/api/view.tsx", "src/modules/api/user.ts"],
-  "values": {"requiredPath": "src/modules/api/user.ts"}
+  "values": {
+    "requiredPath": "src/modules/api/user.ts",
+    "minSelectedFiles": 2,
+    "allowedExtensions": [".ts", ".tsx"],
+    "requireLowercase": true
+  }
 };
 
 // JSON response from check_required_path.py for the request above.

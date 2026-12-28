@@ -16,7 +16,10 @@ rules: [{
 		"Map application results to responses.",
 	]
 	values: {
-		requiredPath: "src/modules/api/user.ts"
+		requiredPath:     "src/modules/api/user.ts"
+		minSelectedFiles: 2
+		allowedExtensions: [".ts", ".tsx"]
+		requireLowercase: true
 	}
 	scripts: [{
 		name: "required-path"
