@@ -26,6 +26,49 @@ func TestLocalProjectPathHonorsPlatformFileNames(t *testing.T) {
 	}
 }
 
+func TestMissingScriptToolsSuggestInstallation(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	tests := []struct {
+		name    string
+		runtime string
+		path    string
+		manager string
+		files   []string
+		url     string
+	}{
+		{name: "python3", runtime: "python3", path: "check.py", url: "https://www.python.org/downloads/"},
+		{name: "bun", runtime: "bun", path: "check.ts", url: "https://bun.com/docs/installation"},
+		{name: "uv", runtime: "python3", path: "check.py", manager: "uv",
+			files: []string{"pyproject.toml", "uv.lock"}, url: "https://docs.astral.sh/uv/getting-started/installation/"},
+		{name: "bun dependency setup", runtime: "bun", path: "check.ts", manager: "bun",
+			files: []string{"package.json", "bun.lock"}, url: "https://bun.com/docs/installation"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			for _, name := range append(tc.files, tc.path) {
+				if err := os.WriteFile(filepath.Join(root, name), nil, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			entry := script{Name: "check", Path: tc.path, Runtime: tc.runtime, Version: 1}
+			tool := tc.runtime
+			if tc.manager != "" {
+				entry.Dependencies = &dependencies{Manager: tc.manager, Root: "."}
+				tool = tc.manager
+			}
+			runner := newScriptRunner(root, 30, io.Discard)
+			result := runner.execute(t.Context(), "validate", entry, validateRequest{
+				Command: "validate", Version: 1, Values: map[string]any{},
+			})
+			if result.Status != "error" || !strings.Contains(result.Error, tool+" was not found on PATH") ||
+				!strings.Contains(result.Error, tc.url) || !strings.Contains(result.Error, tool+" --version") {
+				t.Fatalf("unexpected missing runtime result: %+v", result)
+			}
+		})
+	}
+}
+
 func TestLockedPreparationAndRuntimeCommand(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("dependency stubs use POSIX shell scripts")

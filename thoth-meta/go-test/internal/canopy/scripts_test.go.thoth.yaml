@@ -3,6 +3,7 @@ meta:
   function_list:
     - TestLocalProjectPathHonorsPlatformFileNames
     - TestLockedPreparationAndRuntimeCommand
+    - TestMissingScriptToolsSuggestInstallation
   import_files_list:
     - io
     - os

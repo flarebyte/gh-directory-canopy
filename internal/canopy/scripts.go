@@ -66,7 +66,7 @@ func (r *scriptRunner) invoke(ctx context.Context, command string, script script
 		return nil, fmt.Errorf("%s timed out after %s", command, timeout)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("%s using %s: %w", command, program, err)
+		return nil, fmt.Errorf("%s using %s: %w", command, program, toolError(program, err))
 	}
 	return output, nil
 }
@@ -110,10 +110,28 @@ func (r *scriptRunner) prepare(ctx context.Context, deps *dependencies) (string,
 	cmd.WaitDelay = scriptWaitDelay
 	cmd.Stdout, cmd.Stderr = r.stderr, r.stderr
 	if err := cmd.Run(); err != nil {
-		return "", fmt.Errorf("%s dependency preparation: %w", deps.Manager, err)
+		return "", fmt.Errorf("%s dependency preparation: %w", deps.Manager, toolError(deps.Manager, err))
 	}
 	r.prepared[key] = true
 	return root, nil
+}
+
+func toolError(program string, err error) error {
+	if !errors.Is(err, exec.ErrNotFound) {
+		return err
+	}
+	var installer string
+	switch program {
+	case "python3":
+		installer = "Python 3 (https://www.python.org/downloads/)"
+	case "bun":
+		installer = "Bun for TypeScript scripts (https://bun.com/docs/installation)"
+	case "uv":
+		installer = "uv for Python dependency setup (https://docs.astral.sh/uv/getting-started/installation/)"
+	default:
+		return err
+	}
+	return fmt.Errorf("%s was not found on PATH. Install %s and verify %s --version runs", program, installer, program)
 }
 
 func localProjectPath(name string, allowRoot bool) (string, error) {
