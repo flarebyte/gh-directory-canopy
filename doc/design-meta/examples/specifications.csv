@@ -2,3 +2,15 @@ id,status,description,concept
 project-purpose,goal,Maintain a reference of a project's directory structure.,directory-reference
 cli-help,implemented,With no arguments or a single help flag (--help or -h) print usage to standard output and return exit status 0.,cli.usage
 cli-invalid-arguments,implemented,For any other arguments print a usage error to standard error and return exit status 2.,cli.usage
+root-configuration,specified,Read .gh-directory-canopy.cue from the project root alongside .gh-flarebyte.cue.,directory-reference.configuration
+rule-metadata,specified,"Each rule has name, description, purpose, architecture_notes, and responsibilities. Use name to identify the rule, description to summarize its scope, purpose to explain why the files exist, architecture_notes to describe their architectural role, and responsibilities to list what they own.",directory-reference.configuration
+rule-selection,specified,Each rule independently selects candidate files through its optional filters. Directory filters match file ancestors.,directory-reference.filtering
+relative-paths,specified,Match case-sensitive project-relative paths with forward slashes.,directory-reference.filtering
+include-logic,specified,Require a match in every non-empty include property. Any value in a property can satisfy it. An absent or empty include admits every candidate.,directory-reference.filtering
+exclude-logic,specified,Reject a candidate when any value in any non-empty exclude property matches. Exclusion takes precedence over inclusion.,directory-reference.filtering
+file-extensions,specified,"Use path.Ext and compare the final extension exactly, including its leading dot. An empty string matches paths without an extension as determined by path.Ext.",directory-reference.filtering
+file-names,specified,Match each name pattern against path.Base using path.Match regardless of directory depth.,directory-reference.filtering
+literal-prefixes,specified,Use strings.HasPrefix against the whole relative path. A prefix is a literal directory path ending in a forward slash and matches descendant files at any depth.,directory-reference.filtering
+directory-components,specified,"Split the parent path into slash-separated components and use path.Match independently on each component. Root-level files have no parent components to match.",directory-reference.filtering
+glob-syntax,specified,"Use Go standard-library path.Match for globs, including *, ?, and character classes. Double stars have no recursive meaning. Brace expansion and pattern negation are unsupported.",directory-reference.filtering
+invalid-filter,specified,Report invalid path.Match patterns and invalid directory prefixes as configuration errors before matching any paths.,directory-reference.filtering

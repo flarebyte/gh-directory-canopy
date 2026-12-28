@@ -1,3 +1,4 @@
 id,question,concept
 reference-commands,Which operations should the CLI expose for maintaining a directory reference?,directory-reference
 reference-format,What information should the reference record and how should it be stored?,directory-reference
+reference-output,How should the CLI present matched rules and their purpose or responsibilities to developers?,directory-reference
