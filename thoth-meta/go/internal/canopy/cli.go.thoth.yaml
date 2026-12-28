@@ -1,0 +1,19 @@
+locator: internal/canopy/cli.go
+meta:
+  architecture_notes: Command selection and configuration checks precede file discovery.
+  function_list:
+    - Run
+    - finish
+    - parseOptions
+  import_files_list:
+    - context
+    - fmt
+    - io
+    - os
+    - strings
+  language: go
+  method_list:
+    - inspectOptionsselectRules
+  purpose: Dispatch the implemented Directory Canopy commands.
+  responsibilities:
+    - Parse inspection options and route results and diagnostics.

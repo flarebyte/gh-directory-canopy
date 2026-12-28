@@ -41,8 +41,8 @@ repository: {
 devOutput: { color: "auto", style: "summary", showPassed: true }
 
 coverage: {
-  min: 0
-  enforceMin: false
+  min: 90
+  enforceMin: true
 }
 
 e2e: {
@@ -61,7 +61,7 @@ build: {
 }
 
 release: {
-  version: "0.2.0"
+  version: "0.3.0"
   tagPrefix: "v"
   notesMode: "generate-notes"
   includeArtifacts: true

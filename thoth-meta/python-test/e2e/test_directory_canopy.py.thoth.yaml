@@ -4,8 +4,11 @@ meta:
     - DirectoryCanopyTest
   function_list: []
   import_files_list:
+    - csv
+    - json
     - os
     - pathlib
+    - shutil
     - subprocess
     - tempfile
     - unittest
@@ -13,8 +16,19 @@ meta:
   method_list:
     - DirectoryCanopyTest.invoke
     - DirectoryCanopyTest.setUpClass
+    - DirectoryCanopyTest.test_describe_reads_configuration_without_git_or_script_files
+    - DirectoryCanopyTest.test_filter_matches_design_example_from_nested_directory
     - DirectoryCanopyTest.test_help
+    - DirectoryCanopyTest.test_runs_python_and_bun_with_ordered_checks_and_color
+    - DirectoryCanopyTest.test_script_help_and_validate_version_mismatch_without_file_discovery
+    - DirectoryCanopyTest.test_timeout_and_invalid_report_do_not_block_later_scripts
     - DirectoryCanopyTest.test_unknown_command
+    - DirectoryCanopyTest.write_rule
   testcase_titles_list:
+    - DirectoryCanopyTest.test_describe_reads_configuration_without_git_or_script_files
+    - DirectoryCanopyTest.test_filter_matches_design_example_from_nested_directory
     - DirectoryCanopyTest.test_help
+    - DirectoryCanopyTest.test_runs_python_and_bun_with_ordered_checks_and_color
+    - DirectoryCanopyTest.test_script_help_and_validate_version_mismatch_without_file_discovery
+    - DirectoryCanopyTest.test_timeout_and_invalid_report_do_not_block_later_scripts
     - DirectoryCanopyTest.test_unknown_command

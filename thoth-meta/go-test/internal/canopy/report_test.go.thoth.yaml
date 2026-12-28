@@ -1,0 +1,10 @@
+locator: internal/canopy/report_test.go
+meta:
+  function_list:
+    - TestReportExitPrecedence
+    - TestTextReportKeepsReportLinksWithHiddenPasses
+  import_files_list:
+    - bytes
+    - strings
+    - testing
+  language: go

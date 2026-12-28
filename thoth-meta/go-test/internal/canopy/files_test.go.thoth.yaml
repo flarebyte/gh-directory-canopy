@@ -1,0 +1,12 @@
+locator: internal/canopy/files_test.go
+meta:
+  function_list:
+    - TestDiscoverFiles
+    - TestRegularCandidateSkipsSymlinkedParent
+  import_files_list:
+    - os
+    - os/exec
+    - path/filepath
+    - slices
+    - testing
+  language: go
