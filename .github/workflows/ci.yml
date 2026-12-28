@@ -16,7 +16,7 @@ concurrency:
 jobs:
   verify:
     name: CI passed
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,12 +34,12 @@ jobs:
           "$RUNNER_TEMP/gh-flarebyte" config validate
           "$RUNNER_TEMP/gh-flarebyte" test
           "$RUNNER_TEMP/gh-flarebyte" e2e
-          "$RUNNER_TEMP/gh-flarebyte" build --target darwin-arm64
+          "$RUNNER_TEMP/gh-flarebyte" build
       - name: Smoke-test GitHub CLI dispatch
         env:
           GH_CONFIG_DIR: ${{ runner.temp }}/canopy-gh-config
           XDG_DATA_HOME: ${{ runner.temp }}/canopy-gh-data
         run: |
-          cp build/gh-directory-canopy-darwin-arm64 gh-directory-canopy
+          cp build/gh-directory-canopy-linux-amd64 gh-directory-canopy
           gh extension install .
           gh directory-canopy --help
