@@ -1,0 +1,116 @@
+name: Manual release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Verify and build release assets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Require the default branch
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: test "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Read the release version
+        id: version
+        shell: bash
+        run: |
+          version=$(sed -nE 's/^version:[[:blank:]]+([^[:space:]]+)[[:blank:]]*$/\1/p' main.project.yaml)
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo 'Expected a stable x.y.z version in main.project.yaml.' >&2
+            exit 1
+          fi
+          printf 'tag=v%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Go vet
+        run: go vet ./...
+      - name: Verify and build with gh-flarebyte
+        run: |
+          GOBIN="$RUNNER_TEMP" go install github.com/flarebyte/gh-flarebyte/cmd/gh-flarebyte@v0.38.0
+          "$RUNNER_TEMP/gh-flarebyte" config validate
+          "$RUNNER_TEMP/gh-flarebyte" test
+          "$RUNNER_TEMP/gh-flarebyte" e2e
+          "$RUNNER_TEMP/gh-flarebyte" build
+      - name: Smoke-test GitHub CLI dispatch
+        env:
+          GH_CONFIG_DIR: ${{ runner.temp }}/canopy-gh-config
+          XDG_DATA_HOME: ${{ runner.temp }}/canopy-gh-data
+        run: |
+          cp build/gh-directory-canopy-linux-amd64 gh-directory-canopy
+          gh extension install .
+          gh directory-canopy --help
+      - name: Prepare checksums for the raw extension binaries
+        working-directory: build
+        run: |
+          sha256sum --check --strict checksums.txt
+          sha256sum gh-directory-canopy-darwin-arm64 gh-directory-canopy-linux-amd64 gh-directory-canopy-windows-amd64.exe > checksums.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: |
+            build/checksums.txt
+            build/gh-directory-canopy-darwin-arm64
+            build/gh-directory-canopy-linux-amd64
+            build/gh-directory-canopy-windows-amd64.exe
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish GitHub release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: release-assets
+      - name: Verify assets and publish the tested commit
+        working-directory: release-assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
+        shell: bash
+        run: |
+          assets=(gh-directory-canopy-darwin-arm64 gh-directory-canopy-linux-amd64 gh-directory-canopy-windows-amd64.exe)
+          sha256sum "${assets[@]}" | cmp - checksums.txt
+
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -Fxq -- "$RELEASE_TAG" <<< "$releases"; then
+            echo "A release already exists for $RELEASE_TAG." >&2
+            exit 1
+          fi
+
+          ref="refs/tags/$RELEASE_TAG"
+          tagged_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$RELEASE_TAG" \
+            | jq -r --arg ref "$ref" '.[] | select(.ref == $ref) | .object.sha')
+          if [[ -z "$tagged_sha" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f "ref=$ref" -f "sha=$GITHUB_SHA" --silent
+          elif [[ "$tagged_sha" != "$GITHUB_SHA" ]]; then
+            echo "Tag $RELEASE_TAG points to $tagged_sha, expected $GITHUB_SHA." >&2
+            exit 1
+          fi
+
+          gh release create "$RELEASE_TAG" "${assets[@]}" checksums.txt \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

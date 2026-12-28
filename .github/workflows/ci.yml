@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: CI passed
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Go vet
+        run: go vet ./...
+      - name: Verify with gh-flarebyte
+        run: |
+          GOBIN="$RUNNER_TEMP" go install github.com/flarebyte/gh-flarebyte/cmd/gh-flarebyte@v0.38.0
+          "$RUNNER_TEMP/gh-flarebyte" config validate
+          "$RUNNER_TEMP/gh-flarebyte" test
+          "$RUNNER_TEMP/gh-flarebyte" e2e
+          "$RUNNER_TEMP/gh-flarebyte" build --target darwin-arm64
+      - name: Smoke-test GitHub CLI dispatch
+        env:
+          GH_CONFIG_DIR: ${{ runner.temp }}/canopy-gh-config
+          XDG_DATA_HOME: ${{ runner.temp }}/canopy-gh-data
+        run: |
+          cp build/gh-directory-canopy-darwin-arm64 gh-directory-canopy
+          gh extension install .
+          gh directory-canopy --help
