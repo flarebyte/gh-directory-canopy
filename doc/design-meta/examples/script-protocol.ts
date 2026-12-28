@@ -30,8 +30,8 @@ export interface RunReport {
   rules: {
     name: string;
     scripts: (
-      | { path: string; status: "pass" | "fail"; checks: CheckResult[] }
-      | { path: string; status: "error"; error: string }
+      | { name: string; path: string; status: "pass" | "fail"; checks: CheckResult[] }
+      | { name: string; path: string; status: "error"; error: string }
     )[];
   }[];
 }
@@ -92,8 +92,8 @@ export const report: RunReport = {
   "rules": [{
     "name": "api-source",
     "scripts": [
-      {"path": "script/check_required_path.py", "status": "fail", "checks": failure.checks},
-      {"path": "script/check_api_names.ts", "status": "error", "error": "bun executable not found"}
+      {"name": "required-path", "path": "script/check_required_path.py", "status": "fail", "checks": failure.checks},
+      {"name": "api-filenames", "path": "script/check_api_names.ts", "status": "error", "error": "bun executable not found"}
     ]
   }]
 };

@@ -19,8 +19,10 @@ rules: [{
 		requiredPath: "src/modules/api/user.ts"
 	}
 	scripts: [{
+		name: "required-path"
 		path: "script/check_required_path.py"
 	}, {
+		name:    "api-filenames"
 		path:    "script/check_api_names.ts"
 		runtime: "bun"
 	}]
@@ -45,6 +47,7 @@ rules: [{
 		requiredPath: "Makefile"
 	}
 	scripts: [{
+		name: "required-path"
 		path: "script/check_required_path.py"
 	}]
 	filters: {

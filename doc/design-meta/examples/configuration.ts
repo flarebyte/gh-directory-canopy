@@ -19,8 +19,8 @@ export interface CanopyRule extends RuleMetadata {
 }
 
 export type RuleScript =
-  | { path: string; runtime?: "python3"; dependencies?: { manager: "uv"; root: string } }
-  | { path: string; runtime: "bun"; dependencies?: { manager: "bun"; root: string } };
+  | { name: string; path: string; runtime?: "python3"; dependencies?: { manager: "uv"; root: string } }
+  | { name: string; path: string; runtime: "bun"; dependencies?: { manager: "bun"; root: string } };
 
 export interface DevOutput {
   format?: "text" | "json"; // Default: text.

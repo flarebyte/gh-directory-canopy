@@ -18,14 +18,14 @@ For a Bun suite, use `runtime: "bun"` and `dependencies: {manager: "bun", root: 
 
 ### Reporting alignment
 
-Flarebyte normalizes the test frameworks' native reports into per-test outcomes and a terminal summary. Canopy uses the same `test` and `action` keys as Flarebyte's Python E2E events, with optional diagnostic details. Scripts supply check results and Canopy computes the totals and formats the output. An empty check list contributes zero tests and passes if the script completed successfully.
+Flarebyte normalizes the test frameworks' native reports into per-test outcomes and a terminal summary. Canopy uses the same `test` and `action` keys as Flarebyte's Python E2E events, with optional diagnostic details. Scripts supply check results and Canopy computes the totals and formats the output. Canopy attributes failures using the configured script name, including when a script fails to start or return JSON. An empty check list contributes zero tests and passes if the script completed successfully.
 
 Text mode uses the Flarebyte `devOutput` settings and symbols. `color: "auto"` follows the terminal and `NO_COLOR` disables color. Example summary when a check fails:
 
 ```text
 LINT FAIL duration=42ms tests=2 failed=1 skipped=0 errors=0
 FAILED:
-- api-source / script/check_required_path.py / required-path
+- api-source / required-path (script/check_required_path.py) / required-path
   Expected src/modules/api/user.ts among the selected files.
 ```
 

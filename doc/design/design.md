@@ -80,7 +80,7 @@ gh flarebyte e2e
 | directory-reference.filtering | Report invalid path.Match patterns and invalid directory prefixes as configuration errors before matching any paths. | invalid-filter | specified |
 | directory-reference.execution | Run exactly one named rule with run <rule-name> or every rule with run --all. Rule names are unique and case-sensitive. Require exactly one selector. | run-selection | specified |
 | directory-reference.execution | Run selected rules and their scripts in configuration order. Compute file matches once per rule and share the same request with each script. Run scripts even when the file list is empty. Continue after script failures and report every outcome. | run-order | specified |
-| directory-reference.execution | Each rule has one or more scripts. A script specifies a project-relative path and optionally its runtime and dependencies. Rule values are an optional string-to-string map shared by the rule's scripts. | script-configuration | specified |
+| directory-reference.execution | Each rule has one or more scripts. A script has a non-empty name unique within its rule and a project-relative path. Runtime and dependencies are optional. Rule values are an optional string-to-string map shared by the rule's scripts. | script-configuration | specified |
 | directory-reference.execution | Resolve entry points and dependency roots within the project after following symlinks. Require regular script files with .py for python3 or .ts, .mts, .cts, or .tsx for bun. Execute directly with the project root as the working directory. | script-paths | specified |
 | directory-reference.execution | Default to python3. For uv dependencies require pyproject.toml and uv.lock, run uv sync --locked at the dependency root, and execute with uv run --project <root> --no-sync python3 <script> from the project root. | python-runtime | specified |
 | directory-reference.execution | For bun dependencies require package.json and bun.lock, run bun install --frozen-lockfile --ignore-scripts at the dependency root, and invoke bun --no-install run <script> from the project root. | bun-runtime | specified |
@@ -88,8 +88,8 @@ gh flarebyte e2e
 | directory-reference.protocol | Read exactly one UTF-8 JSON result object from standard output. Scripts report each check using test and action (pass, fail, or skip). A failing check requires a message and may include a project-relative file and one-based line and column. | script-result | specified |
 | directory-reference.protocol | A script exits zero after emitting a valid result, including when checks fail. Nonzero exit, missing or malformed JSON, or an invalid result is an execution error. Standard error is reserved for logs and runtime diagnostics. | script-exit | specified |
 | directory-reference.reporting | Derive script and run status from the check actions and execution errors. Exit 0 when no check fails and no execution error occurs, 1 for failed checks or execution errors, and 2 for invalid invocation or configuration. | report-status | specified |
-| directory-reference.reporting | Default to text using Flarebyte-style LINT PASS or LINT FAIL summaries with duration and test totals. per_test adds pass, fail, and skip rows. showPassed hides passing detail and summaries. Keep failure messages and locations visible in both styles. | report-text | specified |
-| directory-reference.reporting | With devOutput.format set to json, emit one aggregate result on standard output with rule and script identities, checks, and execution errors. Include every check and suppress terminal formatting. Send runtime logs and command errors to standard error. | report-json | specified |
+| directory-reference.reporting | Default to text using Flarebyte-style LINT PASS or LINT FAIL summaries with duration and test totals. per_test adds pass, fail, and skip rows. showPassed hides passing detail and summaries. Identify each failed check or execution error by rule and configured script name. Keep the script path and diagnostic details visible in both styles. | report-text | specified |
+| directory-reference.reporting | With devOutput.format set to json, emit one aggregate result on standard output with rule names, configured script names and paths, checks, and execution errors. Include every check and suppress terminal formatting. Send runtime logs and command errors to standard error. | report-json | specified |
 
 ## Rule configuration and file selection
 
@@ -140,8 +140,10 @@ rules: [{
 		requiredPath: "src/modules/api/user.ts"
 	}
 	scripts: [{
+		name: "required-path"
 		path: "script/check_required_path.py"
 	}, {
+		name:    "api-filenames"
 		path:    "script/check_api_names.ts"
 		runtime: "bun"
 	}]
@@ -166,6 +168,7 @@ rules: [{
 		requiredPath: "Makefile"
 	}
 	scripts: [{
+		name: "required-path"
 		path: "script/check_required_path.py"
 	}]
 	filters: {
@@ -201,8 +204,8 @@ export interface CanopyRule extends RuleMetadata {
 }
 
 export type RuleScript =
-  | { path: string; runtime?: "python3"; dependencies?: { manager: "uv"; root: string } }
-  | { path: string; runtime: "bun"; dependencies?: { manager: "bun"; root: string } };
+  | { name: string; path: string; runtime?: "python3"; dependencies?: { manager: "uv"; root: string } }
+  | { name: string; path: string; runtime: "bun"; dependencies?: { manager: "bun"; root: string } };
 
 export interface DevOutput {
   format?: "text" | "json"; // Default: text.
@@ -296,14 +299,14 @@ For a Bun suite, use `runtime: "bun"` and `dependencies: {manager: "bun", root: 
 
 ### Reporting alignment
 
-Flarebyte normalizes the test frameworks' native reports into per-test outcomes and a terminal summary. Canopy uses the same `test` and `action` keys as Flarebyte's Python E2E events, with optional diagnostic details. Scripts supply check results and Canopy computes the totals and formats the output. An empty check list contributes zero tests and passes if the script completed successfully.
+Flarebyte normalizes the test frameworks' native reports into per-test outcomes and a terminal summary. Canopy uses the same `test` and `action` keys as Flarebyte's Python E2E events, with optional diagnostic details. Scripts supply check results and Canopy computes the totals and formats the output. Canopy attributes failures using the configured script name, including when a script fails to start or return JSON. An empty check list contributes zero tests and passes if the script completed successfully.
 
 Text mode uses the Flarebyte `devOutput` settings and symbols. `color: "auto"` follows the terminal and `NO_COLOR` disables color. Example summary when a check fails:
 
 ```text
 LINT FAIL duration=42ms tests=2 failed=1 skipped=0 errors=0
 FAILED:
-- api-source / script/check_required_path.py / required-path
+- api-source / required-path (script/check_required_path.py) / required-path
   Expected src/modules/api/user.ts among the selected files.
 ```
 
@@ -347,8 +350,8 @@ export interface RunReport {
   rules: {
     name: string;
     scripts: (
-      | { path: string; status: "pass" | "fail"; checks: CheckResult[] }
-      | { path: string; status: "error"; error: string }
+      | { name: string; path: string; status: "pass" | "fail"; checks: CheckResult[] }
+      | { name: string; path: string; status: "error"; error: string }
     )[];
   }[];
 }
@@ -409,8 +412,8 @@ export const report: RunReport = {
   "rules": [{
     "name": "api-source",
     "scripts": [
-      {"path": "script/check_required_path.py", "status": "fail", "checks": failure.checks},
-      {"path": "script/check_api_names.ts", "status": "error", "error": "bun executable not found"}
+      {"name": "required-path", "path": "script/check_required_path.py", "status": "fail", "checks": failure.checks},
+      {"name": "api-filenames", "path": "script/check_api_names.ts", "status": "error", "error": "bun executable not found"}
     ]
   }]
 };
