@@ -1,10 +1,6 @@
 locator: cmd/gh-directory-canopy/main.go
 meta:
   architecture_notes: The argument handler accepts output streams and returns an exit code so it can be tested in process.
-  purpose: Start the Directory Canopy CLI and report command usage.
-  responsibilities:
-    - Display help on standard output.
-    - Report unexpected arguments on standard error and return a usage exit code.
   function_list:
     - main
     - run
@@ -13,3 +9,7 @@ meta:
     - io
     - os
   language: go
+  purpose: Start the Directory Canopy CLI and report command usage.
+  responsibilities:
+    - Display help on standard output.
+    - Report unexpected arguments on standard error and return a usage exit code.

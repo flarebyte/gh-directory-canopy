@@ -4,4 +4,4 @@ The Go entry point at `cmd/gh-directory-canopy` handles command-line arguments a
 
 The Python smoke tests in `e2e/test_directory_canopy.py` build the extension and invoke it as a subprocess. Repository convention checks in `e2e/repo_organisation` and the Thoth pipelines are synced from Baldrick Reserve through `sync.gh-arrow.cue`.
 
-`.gh-flarebyte.cue` configures build targets, tests and releases. `main.project.yaml` supplies the release version. See [CONTRIBUTING.md](CONTRIBUTING.md) for verification commands.
+`.gh-flarebyte.cue` configures build targets, tests and releases. Its `release.version` field supplies the release version. See [CONTRIBUTING.md](CONTRIBUTING.md) for verification commands.

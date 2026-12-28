@@ -10,5 +10,7 @@ meta:
   language: python
   method_list:
     - FlarebyteConfigTest.test_config_has_required_go_extension_settings
+    - FlarebyteConfigTest.test_release_version_prefers_flarebyte_config
   testcase_titles_list:
     - FlarebyteConfigTest.test_config_has_required_go_extension_settings
+    - FlarebyteConfigTest.test_release_version_prefers_flarebyte_config

@@ -26,20 +26,21 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Read the release version
-        id: version
-        shell: bash
-        run: |
-          version=$(sed -nE 's/^version:[[:blank:]]+([^[:space:]]+)[[:blank:]]*$/\1/p' main.project.yaml)
-          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-            echo 'Expected a stable x.y.z version in main.project.yaml.' >&2
-            exit 1
-          fi
-          printf 'tag=v%s\n' "$version" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.5'
           cache: false
+      - name: Read the release version
+        id: version
+        shell: bash
+        run: |
+          GOBIN="$RUNNER_TEMP" go install cuelang.org/go/cmd/cue@v0.16.0
+          version=$("$RUNNER_TEMP/cue" export .gh-flarebyte.cue --expression release.version --out text)
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo 'Expected release.version in .gh-flarebyte.cue to be a stable x.y.z version.' >&2
+            exit 1
+          fi
+          printf 'tag=v%s\n' "$version" >> "$GITHUB_OUTPUT"
       - name: Go vet
         run: go vet ./...
       - name: Verify and build with gh-flarebyte
