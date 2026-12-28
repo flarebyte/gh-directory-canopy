@@ -1,0 +1,45 @@
+notes: |
+  Single-rule examples use summary style. All-rule examples use per_test style with showPassed enabled.
+  Durations are illustrative. Terminal color renders ticks green and crosses red when enabled.
+  JSON mode groups the same outcomes by rule and script and preserves structured check locations.
+examples:
+  - name: single-rule-success
+    description: "The required-path script selects the root Makefile."
+    command: gh directory-canopy run build-files
+    stdout: |
+      LINT PASS duration=23ms tests=1 failed=0 skipped=0 errors=0
+    exitCode: 0
+  - name: single-rule-failure
+    description: "Only tools/Makefile is selected, so the required root file is missing."
+    command: gh directory-canopy run build-files
+    stdout: |
+      LINT FAIL duration=23ms tests=1 failed=1 skipped=0 errors=0
+      FAILED:
+      - build-files / required-path (script/check_required_path.py) / required-path
+        Expected Makefile among the selected files.
+    exitCode: 1
+  - name: all-rules-success
+    description: "Both API files and the root Makefile are selected."
+    command: gh directory-canopy run --all
+    stdout: |
+      ✓ api-source / required-path / required-path
+      ✓ api-source / api-filenames / lowercase-api-name:lib/api/view.tsx
+      ✓ api-source / api-filenames / lowercase-api-name:src/modules/api/user.ts
+      ✓ build-files / required-path / required-path
+      LINT PASS duration=64ms tests=4 failed=0 skipped=0 errors=0
+    exitCode: 0
+  - name: all-rules-failure
+    description: "An additional User.ts fails the lowercase check. The build rule still passes."
+    command: gh directory-canopy run --all
+    stdout: |
+      ✓ api-source / required-path / required-path
+      ✓ api-source / api-filenames / lowercase-api-name:lib/api/view.tsx
+      ✗ api-source / api-filenames / lowercase-api-name:src/modules/api/User.ts
+      ✓ api-source / api-filenames / lowercase-api-name:src/modules/api/user.ts
+      ✓ build-files / required-path / required-path
+      LINT FAIL duration=64ms tests=5 failed=1 skipped=0 errors=0
+      FAILED:
+      - api-source / api-filenames (script/check_api_names.ts) / lowercase-api-name:src/modules/api/User.ts
+        at src/modules/api/User.ts
+        Use a lowercase API filename.
+    exitCode: 1

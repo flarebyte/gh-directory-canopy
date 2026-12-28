@@ -1,0 +1,11 @@
+path,matching_rules,reason
+src/modules/api/user.ts,api-source,Matches all three API inclusion properties.
+lib/api/view.tsx,api-source,Matches the alternate extension and prefix.
+src/api/users/user.test.ts,,Excluded by filename even though all inclusions match.
+src/generated/api/user.ts,,Excluded by the generated parent component.
+src/api.ts,,The basename is never part of a directory match.
+src-backup/api/user.ts,,The literal src/ prefix does not match.
+src/api/user.TS,,Extension comparison is case-sensitive.
+src/api/archive.tar.gz,,The final extension is .gz.
+Makefile,build-files,An extensionless filename at the root matches by basename.
+tools/Makefile,build-files,The same basename matches at a different depth.

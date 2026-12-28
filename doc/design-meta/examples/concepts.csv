@@ -1,0 +1,9 @@
+id,description,parent
+cli,GitHub CLI extension interface,
+cli.usage,Help and argument handling,cli
+directory-reference,Reference of a project's directory structure,
+directory-reference.configuration,Root configuration and rule metadata,directory-reference
+directory-reference.filtering,Rule selection over project-relative file paths,directory-reference
+directory-reference.execution,Rule execution and script runtime setup,directory-reference
+directory-reference.protocol,JSON request and result exchanged with scripts,directory-reference
+directory-reference.reporting,Human and machine-readable validation reports,directory-reference
