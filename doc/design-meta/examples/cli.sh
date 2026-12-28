@@ -17,3 +17,11 @@ bun --no-install run script/check_api_names.ts < request.json
 
 # Run integration tests with the repository's configured Flarebyte runtime.
 gh flarebyte e2e
+
+# Inspect one script or validate settings without running checks.
+gh directory-canopy script-help api-source required-path
+gh directory-canopy validate api-source
+gh directory-canopy validate --all
+
+# Inspect a script with its runtime before updating an older CUE entry.
+printf '%s\n' '{"command":"help"}' | python3 script/check_required_path.py

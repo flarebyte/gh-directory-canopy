@@ -22,12 +22,14 @@ rules: [{
 		requireLowercase: true
 	}
 	scripts: [{
-		name: "required-path"
-		path: "script/check_required_path.py"
+		name:    "required-path"
+		path:    "script/check_required_path.py"
+		version: 2
 	}, {
 		name:    "api-filenames"
 		path:    "script/check_api_names.ts"
 		runtime: "bun"
+		version: 1
 	}]
 	filters: {
 		include: {
@@ -50,8 +52,9 @@ rules: [{
 		requiredPath: "Makefile"
 	}
 	scripts: [{
-		name: "required-path"
-		path: "script/check_required_path.py"
+		name:    "required-path"
+		path:    "script/check_required_path.py"
+		version: 2
 	}]
 	filters: {
 		include: {

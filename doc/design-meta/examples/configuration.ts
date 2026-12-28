@@ -21,9 +21,14 @@ export interface CanopyRule extends RuleMetadata {
 export type RuleValue = string | string[] | number | boolean;
 export type RuleValues = Record<string, RuleValue>;
 
-export type RuleScript =
-  | { name: string; path: string; runtime?: "python3"; dependencies?: { manager: "uv"; root: string } }
-  | { name: string; path: string; runtime: "bun"; dependencies?: { manager: "bun"; root: string } };
+export type RuleScript = {
+  name: string;
+  path: string;
+  version: number; // Positive integer pinned to the script's values contract.
+} & (
+  | { runtime?: "python3"; dependencies?: { manager: "uv"; root: string } }
+  | { runtime: "bun"; dependencies?: { manager: "bun"; root: string } }
+);
 
 export interface DevOutput {
   format?: "text" | "json"; // Default: text.

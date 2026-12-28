@@ -57,6 +57,14 @@ bun --no-install run script/check_api_names.ts < request.json
 
 # Run integration tests with the repository's configured Flarebyte runtime.
 gh flarebyte e2e
+
+# Inspect one script or validate settings without running checks.
+gh directory-canopy script-help api-source required-path
+gh directory-canopy validate api-source
+gh directory-canopy validate --all
+
+# Inspect a script with its runtime before updating an older CUE entry.
+printf '%s\n' '{"command":"help"}' | python3 script/check_required_path.py
 ```
 
 #### Specifications
@@ -79,19 +87,27 @@ gh flarebyte e2e
 | directory-reference.filtering | Use Go standard-library path.Match for globs, including *, ?, and character classes. Double stars have no recursive meaning. Brace expansion and pattern negation are unsupported. | glob-syntax | specified |
 | directory-reference.filtering | Report invalid path.Match patterns and invalid directory prefixes as configuration errors before matching any paths. | invalid-filter | specified |
 | directory-reference.execution | Run exactly one named rule with run <rule-name> or every rule with run --all. Rule names are unique and case-sensitive. Require exactly one selector. | run-selection | specified |
-| directory-reference.execution | Run selected rules and their scripts in configuration order. Compute file matches once per rule and share the same request with each script. Run scripts even when the file list is empty. Continue after script failures and report every outcome. | run-order | specified |
-| directory-reference.execution | Each rule has one or more scripts. A script has a non-empty name unique within its rule and a project-relative path. Runtime and dependencies are optional. Rule values are an optional map with string keys shared by the rule's scripts. | script-configuration | specified |
+| directory-reference.execution | Run selected rules and their scripts in configuration order. Compute file matches once per rule. Reuse the same metadata, files, and values for each script with its own configured version. Run scripts even when the file list is empty. Continue after script failures and report every outcome. | run-order | specified |
+| directory-reference.execution | Each rule has one or more scripts. Require a non-empty script name unique within its rule, a project-relative path, and a version. Runtime and dependencies are optional. Rule values are an optional map with string keys shared by the rule's scripts. | script-configuration | specified |
 | directory-reference.execution | Resolve entry points and dependency roots within the project after following symlinks. Require regular script files with .py for python3 or .ts, .mts, .cts, or .tsx for bun. Execute directly with the project root as the working directory. | script-paths | specified |
 | directory-reference.execution | Default to python3. For uv dependencies require pyproject.toml and uv.lock, run uv sync --locked at the dependency root, and execute with uv run --project <root> --no-sync python3 <script> from the project root. | python-runtime | specified |
 | directory-reference.execution | For bun dependencies require package.json and bun.lock, run bun install --frozen-lockfile --ignore-scripts at the dependency root, and invoke bun --no-install run <script> from the project root. | bun-runtime | specified |
-| directory-reference.protocol | Write one UTF-8 JSON object to standard input and close it. Send rule metadata, sorted unique project-relative file paths, and values. Send empty arrays and objects when there are no matches or configured values. | script-request | specified |
-| directory-reference.protocol | Read exactly one UTF-8 JSON result object from standard output. Scripts report each check using test and action (pass, fail, or skip). A failing check requires a message and may include a project-relative file and one-based line and column. | script-result | specified |
-| directory-reference.protocol | A script exits zero after emitting a valid result, including when checks fail. Nonzero exit, missing or malformed JSON, or an invalid result is an execution error. Standard error is reserved for logs and runtime diagnostics. | script-exit | specified |
-| directory-reference.reporting | Derive script and run status from the check actions and execution errors. Exit 0 when no check fails and no execution error occurs, 1 for failed checks or execution errors, and 2 for invalid invocation or configuration. | report-status | specified |
+| directory-reference.protocol | Write one UTF-8 JSON object to standard input and close it. Include command in every request. For run include the configured version, rule metadata, sorted unique project-relative files, and values. For validate include only command, version, and values. For help include only command. | script-request | specified |
+| directory-reference.protocol | Read exactly one UTF-8 JSON object from standard output. Echo command and include the script's declared version. A completed run reports each check using test and action (pass, fail, or skip). A failed check requires a message and may include a project-relative file and one-based line and column. | script-result | specified |
+| directory-reference.protocol | A script exits zero after emitting a valid response, including invalid values and failed checks. Nonzero exit, missing or malformed JSON, or an invalid response is an execution error. Standard error is reserved for logs and runtime diagnostics. | script-exit | specified |
+| directory-reference.reporting | Exit 2 for invalid invocation, invalid configuration, or a script response with validation issues. Otherwise exit 1 for failed checks or execution errors and 0 for success. Keep configuration issues and execution errors separate from failed check counts. | report-status | specified |
 | directory-reference.reporting | Default to text using Flarebyte-style LINT PASS or LINT FAIL summaries with duration and test totals. per_test adds pass, fail, and skip rows. showPassed hides passing detail and summaries. Identify each failed check or execution error by rule and configured script name. Keep the script path and diagnostic details visible in both styles. | report-text | specified |
-| directory-reference.reporting | With devOutput.format set to json, emit one aggregate result on standard output with rule names, configured script names and paths, checks, and execution errors. Include every check and suppress terminal formatting. Send runtime logs and command errors to standard error. | report-json | specified |
+| directory-reference.reporting | With devOutput.format set to json, emit one aggregate run or validation result on standard output with rule names, configured script names and paths, checks, validation issues, and execution errors. Include all outcomes and omit terminal formatting. Send runtime logs and command errors to standard error. | report-json | specified |
 | directory-reference.protocol | Allow strings, arrays of strings (including empty arrays), finite JSON numbers, and booleans. Preserve types from CUE to JSON without coercion. Reject null, nested objects, and arrays containing non-string values. | rule-value-types | specified |
-| directory-reference.protocol | Each script defines the meaning and constraints of the keys it uses. Canopy validates the shared value types before execution. | rule-value-validation | specified |
+| directory-reference.protocol | Canopy validates the shared value types before execution. Each script validates the keys it consumes and ignores the remaining keys so multiple scripts can share the rule's values. | rule-value-validation | specified |
+| directory-reference.protocol | Use a positive safe integer for the values contract version in the CUE script entry and the script. Require exact equality for validate and run. Reject mismatches before checking fields or running checks. Increment the script version when existing configuration needs to change. | script-version | specified |
+| directory-reference.protocol | For a mismatch return version_mismatch at /version and include migration instructions when the script knows how to upgrade from the configured version. State which values to change and which version to pin. Never rewrite configuration automatically. | script-migration | specified |
+| directory-reference.protocol | Help returns the script's current version, purpose, and definitions of each accepted value key, including type, requiredness, and description. Include applicable constraints, defaults, and examples. Help does not depend on the configured version or values and does not read candidate files. | script-help | specified |
+| directory-reference.protocol | Validate checks the version and values without running checks, selecting files, or reading their contents. Return status valid if accepted or invalid with one or more issues. The run command must use the same validation logic before any checks and return the same issues when blocked. | validate-values | specified |
+| directory-reference.protocol | Each issue includes a JSON Pointer into the request, a stable code (required, invalid_type, invalid_value, or version_mismatch), and a message explaining what to set or change. Include actual and expected versions in mismatch messages. | validation-issues | specified |
+| directory-reference.execution | Use script-help <rule-name> <script-name> to show a script's help and validate <rule-name> or validate --all to validate configured scripts without selecting files. Validate continues across scripts and reports all outcomes. Text help lists types and requiredness, and JSON help returns the structured script response. | script-inspection-cli | specified |
+| directory-reference.protocol | Canopy rejects a response whose command does not match the request. A successful validate or completed run must also echo the pinned version. Help and invalid responses can report a different version so developers can inspect and migrate. | response-version | specified |
+| directory-reference.reporting | Report blocked scripts as invalid with their version and issues. Text mode shows the rule and script names, issue field, code, message, and any migration advice. JSON mode retains those structured fields. Successful validate contributes no checks. | validation-report | specified |
 
 ## Rule configuration and file selection
 
@@ -145,12 +161,14 @@ rules: [{
 		requireLowercase: true
 	}
 	scripts: [{
-		name: "required-path"
-		path: "script/check_required_path.py"
+		name:    "required-path"
+		path:    "script/check_required_path.py"
+		version: 2
 	}, {
 		name:    "api-filenames"
 		path:    "script/check_api_names.ts"
 		runtime: "bun"
+		version: 1
 	}]
 	filters: {
 		include: {
@@ -173,8 +191,9 @@ rules: [{
 		requiredPath: "Makefile"
 	}
 	scripts: [{
-		name: "required-path"
-		path: "script/check_required_path.py"
+		name:    "required-path"
+		path:    "script/check_required_path.py"
+		version: 2
 	}]
 	filters: {
 		include: {
@@ -211,9 +230,14 @@ export interface CanopyRule extends RuleMetadata {
 export type RuleValue = string | string[] | number | boolean;
 export type RuleValues = Record<string, RuleValue>;
 
-export type RuleScript =
-  | { name: string; path: string; runtime?: "python3"; dependencies?: { manager: "uv"; root: string } }
-  | { name: string; path: string; runtime: "bun"; dependencies?: { manager: "bun"; root: string } };
+export type RuleScript = {
+  name: string;
+  path: string;
+  version: number; // Positive integer pinned to the script's values contract.
+} & (
+  | { runtime?: "python3"; dependencies?: { manager: "uv"; root: string } }
+  | { runtime: "bun"; dependencies?: { manager: "bun"; root: string } }
+);
 
 export interface DevOutput {
   format?: "text" | "json"; // Default: text.
@@ -245,22 +269,70 @@ export interface FileFilter {
 
 ```ts
 import { basename } from "node:path";
-import type { CheckResult, ScriptRequest, ScriptResponse } from "../script-protocol";
+import type {
+  CheckResult, ScriptRequest, ScriptResponse, ValidationIssue,
+} from "../script-protocol";
 
-const request: ScriptRequest = await Bun.stdin.json();
-const checks = request.files.map((file): CheckResult => {
-  const test = `lowercase-api-name:${file}`;
-  const name = basename(file);
-  if (name === name.toLowerCase()) return { test, action: "pass" };
-  return {
-    test,
-    action: "fail",
-    message: "Use a lowercase API filename.",
-    location: { file },
-  };
-});
-const response: ScriptResponse = { checks };
-console.log(JSON.stringify(response));
+const version = 1;
+
+function validate(expectedVersion: number, value: unknown): ValidationIssue[] {
+  if (expectedVersion !== version) {
+    return [{
+      field: "/version",
+      code: "version_mismatch",
+      message: `Configured version ${expectedVersion} does not match script version ${version}.`,
+    }];
+  }
+  if (value !== undefined && typeof value !== "boolean") {
+    return [{
+      field: "/values/requireLowercase",
+      code: "invalid_type",
+      message: "Expected a boolean for requireLowercase.",
+    }];
+  }
+  return [];
+}
+
+function respond(request: ScriptRequest): ScriptResponse {
+  const { command } = request;
+  if (command === "help") {
+    return {
+      command,
+      version,
+      description: "Check that selected files have lowercase basenames.",
+      fields: [{
+        name: "requireLowercase",
+        type: "boolean",
+        required: false,
+        description: "Set false to skip the lowercase check.",
+        default: true,
+        examples: [true, false],
+      }],
+    };
+  }
+  if (command !== "run" && command !== "validate") {
+    throw new Error(`Unsupported command: ${command}`);
+  }
+
+  const value = request.values.requireLowercase;
+  const [issue, ...rest] = validate(request.version, value);
+  if (issue) return { command, version, status: "invalid", issues: [issue, ...rest] };
+  if (command === "validate") return { command, version, status: "valid" };
+
+  const checks: CheckResult[] = value === false
+    ? [{ test: "lowercase-api-name", action: "skip", message: "Lowercase check disabled." }]
+    : request.files.map((file): CheckResult => {
+      const test = `lowercase-api-name:${file}`;
+      const name = basename(file);
+      if (name === name.toLowerCase()) return { test, action: "pass" };
+      return {
+        test, action: "fail", message: "Use a lowercase API filename.", location: { file },
+      };
+    });
+  return { command, version, status: "completed", checks };
+}
+
+console.log(JSON.stringify(respond(await Bun.stdin.json())));
 ```
 
 #### Python required-path validator
@@ -271,15 +343,65 @@ console.log(JSON.stringify(response));
 import json
 import sys
 
-request = json.load(sys.stdin)
-required = request["values"]["requiredPath"]
-result = {"test": "required-path", "action": "pass"}
-if required not in request["files"]:
-    result["action"] = "fail"
-    result["message"] = f"Expected {required} among the selected files."
+VERSION = 2
 
-json.dump({"checks": [result]}, sys.stdout)
-sys.stdout.write("\n")
+
+def validate(version, values):
+    if version != VERSION:
+        issue = {
+            "field": "/version",
+            "code": "version_mismatch",
+            "message": f"Configured version {version} does not match script version {VERSION}.",
+        }
+        if version == 1:
+            issue["migration"] = {
+                "fromVersion": 1,
+                "toVersion": VERSION,
+                "instructions": "Rename values.path to values.requiredPath and set the script entry version to 2.",
+            }
+        return [issue]
+
+    issue = {"field": "/values/requiredPath"}
+    if "requiredPath" not in values:
+        return [dict(issue, code="required", message="Set requiredPath.")]
+    path = values["requiredPath"]
+    if not isinstance(path, str):
+        return [dict(issue, code="invalid_type", message="Expected a string for requiredPath.")]
+    if "\\" in path or any(part in ("", ".", "..") for part in path.split("/")):
+        return [dict(issue, code="invalid_value", message="Expected a normalized slash-separated project path.")]
+    return []
+
+
+def respond(request):
+    command = request["command"]
+    response = {"command": command, "version": VERSION}
+    if command == "help":
+        return dict(response, description="Check that a configured path appears in the selected files.", fields=[{
+            "name": "requiredPath",
+            "type": "string",
+            "required": True,
+            "description": "Project-relative path that must be selected.",
+            "constraints": ["Use forward slashes and omit empty, dot, and parent segments."],
+            "examples": ["src/modules/api/user.ts"],
+        }])
+    if command not in ("run", "validate"):
+        raise ValueError(f"Unsupported command: {command}")
+
+    issues = validate(request["version"], request["values"])
+    if issues:
+        return dict(response, status="invalid", issues=issues)
+    if command == "validate":
+        return dict(response, status="valid")
+
+    required = request["values"]["requiredPath"]
+    result = {"test": "required-path", "action": "pass"}
+    if required not in request["files"]:
+        result["action"] = "fail"
+        result["message"] = f"Expected {required} among the selected files."
+    return dict(response, status="completed", checks=[result])
+
+
+print(json.dumps(respond(json.load(sys.stdin))))
 ```
 
 ### Flarebyte tooling conventions
@@ -332,6 +454,22 @@ FAILED:
 ```
 
 Set `devOutput.format: "json"` for machine-readable output. This is a Canopy setting. It includes all check results regardless of `style`, `color`, or `showPassed`.
+
+### Script commands and version pins
+
+Canopy uses the JSON `command` field to distinguish help, values validation,
+and a full run. Help can describe the current contract even if the CUE entry
+pins an older version. Validate and run both require an exact version match
+and use the same values validator. Validate needs no candidate files. A run
+with invalid values stops before any checks and returns the same structured
+issues as validate.
+
+For example, version 2 of the Python sample takes `requiredPath`. When the
+configuration still pins version 1, the script reports the mismatch and advises
+renaming `values.path` to `values.requiredPath` before changing the version pin.
+Then run `gh directory-canopy validate api-source` to check the updated values.
+Version numbers describe the script's configuration contract independently of
+the Directory Canopy release version.
 ```
 
 ### Script protocol and result examples
@@ -339,13 +477,64 @@ Set `devOutput.format: "json"` for machine-readable output. This is a Canopy set
 #### Script request, responses, and aggregate JSON report
 
 ```ts
-import type { RuleMetadata, RuleValues } from "./configuration";
+import type { RuleMetadata, RuleValue, RuleValues } from "./configuration";
 
-export interface ScriptRequest {
+export interface RunRequest {
+  command: "run";
+  version: number;
   rule: RuleMetadata;
   files: string[];
   values: RuleValues;
 }
+
+export type ScriptRequest =
+  | RunRequest
+  | { command: "validate"; version: number; values: RuleValues }
+  | { command: "help" };
+
+export interface ValueHelp {
+  name: string;
+  type: "string" | "string[]" | "number" | "boolean";
+  required: boolean;
+  description: string;
+  constraints?: string[];
+  allowedValues?: RuleValue[];
+  default?: RuleValue;
+  examples?: RuleValue[];
+}
+
+export interface HelpResponse {
+  command: "help";
+  version: number;
+  description: string;
+  fields: ValueHelp[];
+}
+
+export interface MigrationAdvice {
+  fromVersion: number;
+  toVersion: number;
+  instructions: string;
+}
+
+export interface ValidationIssue {
+  field: string; // JSON Pointer into the request, such as "/values/requiredPath".
+  code: "required" | "invalid_type" | "invalid_value" | "version_mismatch";
+  message: string;
+  migration?: MigrationAdvice;
+}
+
+export interface InvalidResponse {
+  command: "run" | "validate";
+  version: number;
+  status: "invalid";
+  issues: [ValidationIssue, ...ValidationIssue[]];
+}
+
+export type ScriptResponse =
+  | HelpResponse
+  | InvalidResponse
+  | { command: "validate"; version: number; status: "valid" }
+  | { command: "run"; version: number; status: "completed"; checks: CheckResult[] };
 
 export interface CheckLocation {
   file: string;
@@ -357,10 +546,6 @@ export type CheckResult =
   | { test: string; action: "pass" | "skip"; message?: string; location?: CheckLocation }
   | { test: string; action: "fail"; message: string; location?: CheckLocation };
 
-export interface ScriptResponse {
-  checks: CheckResult[]; // Use [] when there are no checks to report.
-}
-
 export interface RunReport {
   status: "pass" | "fail";
   durationMs: number;
@@ -368,17 +553,21 @@ export interface RunReport {
   failed: number; // Failed checks. Execution errors are counted separately.
   skipped: number;
   errors: number;
+  invalid: number; // Scripts blocked by invalid values or a version mismatch.
   rules: {
     name: string;
     scripts: (
       | { name: string; path: string; status: "pass" | "fail"; checks: CheckResult[] }
+      | { name: string; path: string; status: "invalid"; version: number; issues: ValidationIssue[] }
       | { name: string; path: string; status: "error"; error: string }
     )[];
   }[];
 }
 
-// JSON request sent to each api-source script.
-export const request: ScriptRequest = {
+// JSON request sent to the api-source required-path script.
+export const request: RunRequest = {
+  "command": "run",
+  "version": 2,
   "rule": {
     "name": "api-source",
     "description": "TypeScript API source under src/ and lib/.",
@@ -396,12 +585,18 @@ export const request: ScriptRequest = {
 };
 
 // JSON response from check_required_path.py for the request above.
-export const success: ScriptResponse = {
+export const success: Extract<ScriptResponse, { status: "completed" }> = {
+  "command": "run",
+  "version": 2,
+  "status": "completed",
   "checks": [{"test": "required-path", "action": "pass"}]
 };
 
 // JSON response if the request omits src/modules/api/user.ts from files.
-export const failure: ScriptResponse = {
+export const failure: Extract<ScriptResponse, { status: "completed" }> = {
+  "command": "run",
+  "version": 2,
+  "status": "completed",
   "checks": [{
     "test": "required-path",
     "action": "fail",
@@ -411,7 +606,10 @@ export const failure: ScriptResponse = {
 
 // JSON response from check_api_names.ts when the request also includes
 // the selected file src/modules/api/User.ts.
-export const failureWithLocation: ScriptResponse = {
+export const failureWithLocation: Extract<ScriptResponse, { status: "completed" }> = {
+  "command": "run",
+  "version": 1,
+  "status": "completed",
   "checks": [{
     "test": "lowercase-api-name:lib/api/view.tsx",
     "action": "pass"
@@ -435,12 +633,81 @@ export const report: RunReport = {
   "failed": 1,
   "skipped": 0,
   "errors": 1,
+  "invalid": 0,
   "rules": [{
     "name": "api-source",
     "scripts": [
       {"name": "required-path", "path": "script/check_required_path.py", "status": "fail", "checks": failure.checks},
       {"name": "api-filenames", "path": "script/check_api_names.ts", "status": "error", "error": "bun executable not found"}
     ]
+  }]
+};
+
+export const helpRequest: ScriptRequest = {"command": "help"};
+
+export const help: HelpResponse = {
+  "command": "help",
+  "version": 2,
+  "description": "Check that a configured path appears in the selected files.",
+  "fields": [{
+    "name": "requiredPath",
+    "type": "string",
+    "required": true,
+    "description": "Project-relative path that must be selected.",
+    "constraints": ["Use forward slashes and omit empty, dot, and parent segments."],
+    "examples": ["src/modules/api/user.ts"]
+  }]
+};
+
+export const validateRequest: ScriptRequest = {
+  "command": "validate",
+  "version": 2,
+  "values": {"requiredPath": 42}
+};
+
+export const invalidValues: InvalidResponse = {
+  "command": "validate",
+  "version": 2,
+  "status": "invalid",
+  "issues": [{
+    "field": "/values/requiredPath",
+    "code": "invalid_type",
+    "message": "Expected a string for requiredPath."
+  }]
+};
+
+export const validValues: ScriptResponse = {
+  "command": "validate", "version": 2, "status": "valid"
+};
+
+// Response when the CUE entry still pins version 1.
+export const versionMismatch: InvalidResponse = {
+  "command": "validate",
+  "version": 2,
+  "status": "invalid",
+  "issues": [{
+    "field": "/version",
+    "code": "version_mismatch",
+    "message": "Configured version 1 does not match script version 2.",
+    "migration": {
+      "fromVersion": 1,
+      "toVersion": 2,
+      "instructions": "Rename values.path to values.requiredPath and set the script entry version to 2."
+    }
+  }]
+};
+
+export const optionalFieldHelp: HelpResponse = {
+  "command": "help",
+  "version": 1,
+  "description": "Check that selected files have lowercase basenames.",
+  "fields": [{
+    "name": "requireLowercase",
+    "type": "boolean",
+    "required": false,
+    "description": "Set false to skip the lowercase check.",
+    "default": true,
+    "examples": [true, false]
   }]
 };
 ```

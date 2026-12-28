@@ -43,3 +43,19 @@ FAILED:
 ```
 
 Set `devOutput.format: "json"` for machine-readable output. This is a Canopy setting. It includes all check results regardless of `style`, `color`, or `showPassed`.
+
+### Script commands and version pins
+
+Canopy uses the JSON `command` field to distinguish help, values validation,
+and a full run. Help can describe the current contract even if the CUE entry
+pins an older version. Validate and run both require an exact version match
+and use the same values validator. Validate needs no candidate files. A run
+with invalid values stops before any checks and returns the same structured
+issues as validate.
+
+For example, version 2 of the Python sample takes `requiredPath`. When the
+configuration still pins version 1, the script reports the mismatch and advises
+renaming `values.path` to `values.requiredPath` before changing the version pin.
+Then run `gh directory-canopy validate api-source` to check the updated values.
+Version numbers describe the script's configuration contract independently of
+the Directory Canopy release version.
