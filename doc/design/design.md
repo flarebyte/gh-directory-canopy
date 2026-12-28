@@ -110,6 +110,9 @@ printf '%s\n' '{"command":"help"}' | python3 script/check_required_path.py
 | directory-reference.reporting | Report blocked scripts as invalid with their version and issues. Text mode shows the rule and script names, issue field, code, message, and any migration advice. JSON mode retains those structured fields. Successful validate contributes no checks. | validation-report | specified |
 | directory-reference.protocol | A run or validate response may include a reports array of distinct project-relative file paths. Scripts write and close each file before responding. Use forward slashes. Require each path to resolve to an existing regular file inside the project root after resolving symlinks. Treat invalid references as execution errors. | script-report-files | specified |
 | directory-reference.reporting | Preserve report paths on their script entry in aggregate JSON and print them with the rule and script name in text mode, including when showPassed hides passing summaries. Omitting reports or returning an empty list contributes no report paths. | report-file-discovery | specified |
+| directory-reference.execution | Set scriptTimeoutSeconds at the configuration root to change the 30-second default. A script entry can override it with timeoutSeconds. Both fields accept positive whole seconds. Reject zero, negative, or fractional values as configuration errors. | script-timeout-settings | specified |
+| directory-reference.execution | Apply a fresh deadline to each script invocation for run, validate, or help, starting when the runtime is launched. The deadline covers sending the request, reading the response, and waiting for script exit. Dependency preparation is outside this deadline. | script-timeout-execution | specified |
+| directory-reference.reporting | Terminate and reap the script process when its deadline expires. Report an execution error with the rule, script, command, and effective timeout. Discard any response from the timed-out invocation and continue with the remaining selected scripts. | script-timeout-report | specified |
 
 ## Rule configuration and file selection
 
@@ -140,6 +143,8 @@ The candidate paths are the inputs to both example rules. The matching_rules col
 
 ```cue
 // Example project-root configuration.
+scriptTimeoutSeconds: 30
+
 devOutput: {
 	format:     "text"
 	color:      "auto"
@@ -167,10 +172,11 @@ rules: [{
 		path:    "script/check_required_path.py"
 		version: 2
 	}, {
-		name:    "api-filenames"
-		path:    "script/check_api_names.ts"
-		runtime: "bun"
-		version: 1
+		name:           "api-filenames"
+		path:           "script/check_api_names.ts"
+		runtime:        "bun"
+		timeoutSeconds: 60
+		version:        1
 	}]
 	filters: {
 		include: {
@@ -213,6 +219,7 @@ rules: [{
 export interface CanopyConfiguration {
   rules: CanopyRule[];
   devOutput?: DevOutput;
+  scriptTimeoutSeconds?: number; // Positive integer. Default: 30.
 }
 
 export interface RuleMetadata {
@@ -236,6 +243,7 @@ export type RuleScript = {
   name: string;
   path: string;
   version: number; // Positive integer pinned to the script's values contract.
+  timeoutSeconds?: number; // Overrides scriptTimeoutSeconds for this entry.
 } & (
   | { runtime?: "python3"; dependencies?: { manager: "uv"; root: string } }
   | { runtime: "bun"; dependencies?: { manager: "bun"; root: string } }
@@ -486,6 +494,14 @@ Report: api-source / required-path — reports/canopy/api-source/required-path.j
 The paths are relative to the project root. Scripts choose the report's format
 and contents. Check results and validation issues still appear in the command
 output, so opening a report is optional.
+
+### Script timeouts
+
+`scriptTimeoutSeconds` defaults to 30 for the project. An entry can set
+`timeoutSeconds` to override it. In the example configuration, the Python
+script inherits 30 seconds and the Bun script gets 60 seconds. Each `help`,
+`validate`, or `run` invocation gets its own deadline. A timeout is reported
+as a script execution error, and remaining scripts still run.
 ```
 
 ### Script protocol and result examples

@@ -1,4 +1,6 @@
 // Example project-root configuration.
+scriptTimeoutSeconds: 30
+
 devOutput: {
 	format:     "text"
 	color:      "auto"
@@ -26,10 +28,11 @@ rules: [{
 		path:    "script/check_required_path.py"
 		version: 2
 	}, {
-		name:    "api-filenames"
-		path:    "script/check_api_names.ts"
-		runtime: "bun"
-		version: 1
+		name:           "api-filenames"
+		path:           "script/check_api_names.ts"
+		runtime:        "bun"
+		timeoutSeconds: 60
+		version:        1
 	}]
 	filters: {
 		include: {

@@ -2,6 +2,7 @@
 export interface CanopyConfiguration {
   rules: CanopyRule[];
   devOutput?: DevOutput;
+  scriptTimeoutSeconds?: number; // Positive integer. Default: 30.
 }
 
 export interface RuleMetadata {
@@ -25,6 +26,7 @@ export type RuleScript = {
   name: string;
   path: string;
   version: number; // Positive integer pinned to the script's values contract.
+  timeoutSeconds?: number; // Overrides scriptTimeoutSeconds for this entry.
 } & (
   | { runtime?: "python3"; dependencies?: { manager: "uv"; root: string } }
   | { runtime: "bun"; dependencies?: { manager: "bun"; root: string } }

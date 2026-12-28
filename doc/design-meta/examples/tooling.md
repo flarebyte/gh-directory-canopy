@@ -73,3 +73,11 @@ Report: api-source / required-path — reports/canopy/api-source/required-path.j
 The paths are relative to the project root. Scripts choose the report's format
 and contents. Check results and validation issues still appear in the command
 output, so opening a report is optional.
+
+### Script timeouts
+
+`scriptTimeoutSeconds` defaults to 30 for the project. An entry can set
+`timeoutSeconds` to override it. In the example configuration, the Python
+script inherits 30 seconds and the Bun script gets 60 seconds. Each `help`,
+`validate`, or `run` invocation gets its own deadline. A timeout is reported
+as a script execution error, and remaining scripts still run.
