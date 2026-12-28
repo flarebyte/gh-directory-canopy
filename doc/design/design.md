@@ -108,6 +108,8 @@ printf '%s\n' '{"command":"help"}' | python3 script/check_required_path.py
 | directory-reference.execution | Use script-help <rule-name> <script-name> to show a script's help and validate <rule-name> or validate --all to validate configured scripts without selecting files. Validate continues across scripts and reports all outcomes. Text help lists types and requiredness, and JSON help returns the structured script response. | script-inspection-cli | specified |
 | directory-reference.protocol | Canopy rejects a response whose command does not match the request. A successful validate or completed run must also echo the pinned version. Help and invalid responses can report a different version so developers can inspect and migrate. | response-version | specified |
 | directory-reference.reporting | Report blocked scripts as invalid with their version and issues. Text mode shows the rule and script names, issue field, code, message, and any migration advice. JSON mode retains those structured fields. Successful validate contributes no checks. | validation-report | specified |
+| directory-reference.protocol | A run or validate response may include a reports array of distinct project-relative file paths. Scripts write and close each file before responding. Use forward slashes. Require each path to resolve to an existing regular file inside the project root after resolving symlinks. Treat invalid references as execution errors. | script-report-files | specified |
+| directory-reference.reporting | Preserve report paths on their script entry in aggregate JSON and print them with the rule and script name in text mode, including when showPassed hides passing summaries. Omitting reports or returning an empty list contributes no report paths. | report-file-discovery | specified |
 
 ## Rule configuration and file selection
 
@@ -470,6 +472,20 @@ renaming `values.path` to `values.requiredPath` before changing the version pin.
 Then run `gh directory-canopy validate api-source` to check the updated values.
 Version numbers describe the script's configuration contract independently of
 the Directory Canopy release version.
+
+### Detailed report files
+
+A script can include `reports: ["reports/canopy/api-source/required-path.json"]`
+in its run or validate response after writing the file. Canopy lists these
+paths under the script that produced them. For example:
+
+```text
+Report: api-source / required-path — reports/canopy/api-source/required-path.json
+```
+
+The paths are relative to the project root. Scripts choose the report's format
+and contents. Check results and validation issues still appear in the command
+output, so opening a report is optional.
 ```
 
 ### Script protocol and result examples
@@ -523,7 +539,11 @@ export interface ValidationIssue {
   migration?: MigrationAdvice;
 }
 
-export interface InvalidResponse {
+export interface ReportFiles {
+  reports?: string[]; // Existing report files, relative to the project root.
+}
+
+export interface InvalidResponse extends ReportFiles {
   command: "run" | "validate";
   version: number;
   status: "invalid";
@@ -533,8 +553,8 @@ export interface InvalidResponse {
 export type ScriptResponse =
   | HelpResponse
   | InvalidResponse
-  | { command: "validate"; version: number; status: "valid" }
-  | { command: "run"; version: number; status: "completed"; checks: CheckResult[] };
+  | (ReportFiles & { command: "validate"; version: number; status: "valid" })
+  | (ReportFiles & { command: "run"; version: number; status: "completed"; checks: CheckResult[] });
 
 export interface CheckLocation {
   file: string;
@@ -557,8 +577,8 @@ export interface RunReport {
   rules: {
     name: string;
     scripts: (
-      | { name: string; path: string; status: "pass" | "fail"; checks: CheckResult[] }
-      | { name: string; path: string; status: "invalid"; version: number; issues: ValidationIssue[] }
+      | (ReportFiles & { name: string; path: string; status: "pass" | "fail"; checks: CheckResult[] })
+      | (ReportFiles & { name: string; path: string; status: "invalid"; version: number; issues: ValidationIssue[] })
       | { name: string; path: string; status: "error"; error: string }
     )[];
   }[];
@@ -604,6 +624,15 @@ export const failure: Extract<ScriptResponse, { status: "completed" }> = {
   }]
 };
 
+// Example from a validator that also writes a report before responding.
+export const failureWithReports: ScriptResponse = {
+  "command": "run",
+  "version": 2,
+  "status": "completed",
+  "checks": failure.checks,
+  "reports": ["reports/canopy/api-source/required-path.json"]
+};
+
 // JSON response from check_api_names.ts when the request also includes
 // the selected file src/modules/api/User.ts.
 export const failureWithLocation: Extract<ScriptResponse, { status: "completed" }> = {
@@ -637,7 +666,13 @@ export const report: RunReport = {
   "rules": [{
     "name": "api-source",
     "scripts": [
-      {"name": "required-path", "path": "script/check_required_path.py", "status": "fail", "checks": failure.checks},
+      {
+        "name": "required-path",
+        "path": "script/check_required_path.py",
+        "status": "fail",
+        "checks": failure.checks,
+        "reports": ["reports/canopy/api-source/required-path.json"]
+      },
       {"name": "api-filenames", "path": "script/check_api_names.ts", "status": "error", "error": "bun executable not found"}
     ]
   }]

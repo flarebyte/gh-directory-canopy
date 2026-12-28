@@ -59,3 +59,17 @@ renaming `values.path` to `values.requiredPath` before changing the version pin.
 Then run `gh directory-canopy validate api-source` to check the updated values.
 Version numbers describe the script's configuration contract independently of
 the Directory Canopy release version.
+
+### Detailed report files
+
+A script can include `reports: ["reports/canopy/api-source/required-path.json"]`
+in its run or validate response after writing the file. Canopy lists these
+paths under the script that produced them. For example:
+
+```text
+Report: api-source / required-path — reports/canopy/api-source/required-path.json
+```
+
+The paths are relative to the project root. Scripts choose the report's format
+and contents. Check results and validation issues still appear in the command
+output, so opening a report is optional.

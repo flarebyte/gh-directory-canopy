@@ -44,7 +44,11 @@ export interface ValidationIssue {
   migration?: MigrationAdvice;
 }
 
-export interface InvalidResponse {
+export interface ReportFiles {
+  reports?: string[]; // Existing report files, relative to the project root.
+}
+
+export interface InvalidResponse extends ReportFiles {
   command: "run" | "validate";
   version: number;
   status: "invalid";
@@ -54,8 +58,8 @@ export interface InvalidResponse {
 export type ScriptResponse =
   | HelpResponse
   | InvalidResponse
-  | { command: "validate"; version: number; status: "valid" }
-  | { command: "run"; version: number; status: "completed"; checks: CheckResult[] };
+  | (ReportFiles & { command: "validate"; version: number; status: "valid" })
+  | (ReportFiles & { command: "run"; version: number; status: "completed"; checks: CheckResult[] });
 
 export interface CheckLocation {
   file: string;
@@ -78,8 +82,8 @@ export interface RunReport {
   rules: {
     name: string;
     scripts: (
-      | { name: string; path: string; status: "pass" | "fail"; checks: CheckResult[] }
-      | { name: string; path: string; status: "invalid"; version: number; issues: ValidationIssue[] }
+      | (ReportFiles & { name: string; path: string; status: "pass" | "fail"; checks: CheckResult[] })
+      | (ReportFiles & { name: string; path: string; status: "invalid"; version: number; issues: ValidationIssue[] })
       | { name: string; path: string; status: "error"; error: string }
     )[];
   }[];
@@ -125,6 +129,15 @@ export const failure: Extract<ScriptResponse, { status: "completed" }> = {
   }]
 };
 
+// Example from a validator that also writes a report before responding.
+export const failureWithReports: ScriptResponse = {
+  "command": "run",
+  "version": 2,
+  "status": "completed",
+  "checks": failure.checks,
+  "reports": ["reports/canopy/api-source/required-path.json"]
+};
+
 // JSON response from check_api_names.ts when the request also includes
 // the selected file src/modules/api/User.ts.
 export const failureWithLocation: Extract<ScriptResponse, { status: "completed" }> = {
@@ -158,7 +171,13 @@ export const report: RunReport = {
   "rules": [{
     "name": "api-source",
     "scripts": [
-      {"name": "required-path", "path": "script/check_required_path.py", "status": "fail", "checks": failure.checks},
+      {
+        "name": "required-path",
+        "path": "script/check_required_path.py",
+        "status": "fail",
+        "checks": failure.checks,
+        "reports": ["reports/canopy/api-source/required-path.json"]
+      },
       {"name": "api-filenames", "path": "script/check_api_names.ts", "status": "error", "error": "bun executable not found"}
     ]
   }]
