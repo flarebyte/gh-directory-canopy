@@ -176,7 +176,7 @@ func (f fileFilter) validate() error {
 	}
 	for _, prefix := range f.PathPrefixes {
 		dir, ok := strings.CutSuffix(prefix, "/")
-		if !ok || !fs.ValidPath(dir) || dir == "." || strings.ContainsAny(dir, `\:`) {
+		if _, err := localProjectPath(dir, false); !ok || err != nil {
 			return fmt.Errorf("invalid relative directory prefix %q", prefix)
 		}
 	}

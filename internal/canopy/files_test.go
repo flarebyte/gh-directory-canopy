@@ -35,6 +35,8 @@ func TestDiscoverFiles(t *testing.T) {
 	write("project/ignored.tmp", "")
 	write("project/deleted.txt", "")
 	write("project/new.txt", "")
+	write("project/nested-repo/file.txt", "")
+	git("-C", "project/nested-repo", "init", "-q")
 	git("add", "-f", "project/kept.tmp", "project/deleted.txt")
 	if err := os.Remove(filepath.Join(repo, "project/deleted.txt")); err != nil {
 		t.Fatal(err)

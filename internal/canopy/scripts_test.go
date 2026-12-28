@@ -10,6 +10,22 @@ import (
 	"testing"
 )
 
+func TestLocalProjectPathHonorsPlatformFileNames(t *testing.T) {
+	const name = "notes/chapter:1.md"
+	if runtime.GOOS == "windows" {
+		if _, err := localProjectPath(name, false); err == nil {
+			t.Fatal("expected invalid Windows file name to be rejected")
+		}
+		return
+	}
+	if got, err := localProjectPath(name, false); got != name || err != nil {
+		t.Fatalf("local project path = %q, %v, want %q", got, err, name)
+	}
+	if err := validateCheck(checkResult{Test: "chapter", Action: "pass", Location: &checkLocation{File: name}}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestLockedPreparationAndRuntimeCommand(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("dependency stubs use POSIX shell scripts")

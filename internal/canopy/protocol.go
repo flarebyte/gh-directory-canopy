@@ -153,6 +153,9 @@ func readScriptResponse(data []byte, command string, version int64) (scriptRespo
 	if err := decodeResponse(data, &result); err != nil {
 		return result, err
 	}
+	if err := validateResponseFields(data); err != nil {
+		return result, err
+	}
 	if result.Command != command || !validVersion(result.Version) {
 		return result, fmt.Errorf("expected command %q and a positive safe integer version in response", command)
 	}
@@ -182,6 +185,26 @@ func readScriptResponse(data []byte, command string, version int64) (scriptRespo
 		return result, fmt.Errorf("configured version %d does not match response version %d", version, result.Version)
 	}
 	return result, nil
+}
+
+// Do not treat an explicit null as an omitted optional field or an empty array.
+func validateResponseFields(data []byte) error {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return fmt.Errorf("invalid JSON response: %w", err)
+	}
+	for field, value := range fields {
+		switch field {
+		case "command", "version", "status":
+		case "checks", "issues", "reports":
+			if !bytes.HasPrefix(bytes.TrimSpace(value), []byte("[")) {
+				return fmt.Errorf("response field %q must be an array", field)
+			}
+		default:
+			return fmt.Errorf("unrecognized response field %q", field)
+		}
+	}
+	return nil
 }
 
 func decodeResponse(data []byte, result any) error {
@@ -254,7 +277,7 @@ func validateCheck(check checkResult) error {
 		return fmt.Errorf("check %q has invalid action %q", check.Test, check.Action)
 	}
 	if loc := check.Location; loc != nil {
-		if !projectPath(loc.File, false) || loc.Line != nil && *loc.Line <= 0 ||
+		if _, err := localProjectPath(loc.File, false); err != nil || loc.Line != nil && *loc.Line <= 0 ||
 			loc.Column != nil && (loc.Line == nil || *loc.Column <= 0) {
 			return fmt.Errorf("check %q has an invalid location", check.Test)
 		}

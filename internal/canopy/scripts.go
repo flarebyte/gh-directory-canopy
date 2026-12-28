@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -117,19 +116,24 @@ func (r *scriptRunner) prepare(ctx context.Context, deps *dependencies) (string,
 	return root, nil
 }
 
-func projectPath(path string, allowRoot bool) bool {
-	return fs.ValidPath(path) && !strings.ContainsAny(path, `\:`) && (allowRoot || path != ".")
+func localProjectPath(name string, allowRoot bool) (string, error) {
+	local, err := filepath.Localize(name)
+	if err != nil || !allowRoot && name == "." {
+		return "", fmt.Errorf("expected a relative project path, got %q", name)
+	}
+	return local, nil
 }
 
 func resolveProjectPath(root, name string, directory bool) (string, error) {
-	if !projectPath(name, directory) {
-		return "", fmt.Errorf("expected a relative project path, got %q", name)
+	local, err := localProjectPath(name, directory)
+	if err != nil {
+		return "", err
 	}
 	base, err := filepath.EvalSymlinks(root)
 	if err != nil {
 		return "", err
 	}
-	resolved, err := filepath.EvalSymlinks(filepath.Join(base, filepath.FromSlash(name)))
+	resolved, err := filepath.EvalSymlinks(filepath.Join(base, local))
 	if err != nil {
 		return "", err
 	}

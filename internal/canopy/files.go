@@ -28,13 +28,11 @@ func discoverFiles(ctx context.Context, root string) ([]string, error) {
 	seen := make(map[string]bool)
 	var files []string
 	for name := range strings.SplitSeq(string(output), "\x00") {
-		if name == "" || seen[name] {
+		// Git can list untracked nested repositories as directory entries.
+		if name == "" || strings.HasSuffix(name, "/") || seen[name] {
 			continue
 		}
 		seen[name] = true
-		if !fs.ValidPath(name) || name == "." {
-			return nil, fmt.Errorf("invalid project path from Git: %q", name)
-		}
 		regular, err := regularCandidate(root, name)
 		if err != nil {
 			return nil, err
@@ -51,8 +49,12 @@ func regularCandidate(root, name string) (bool, error) {
 	if !utf8.ValidString(name) {
 		return false, fmt.Errorf("project path is not UTF-8: %q", name)
 	}
-	for rest := name; ; {
-		component, remaining, hasParent := strings.Cut(rest, "/")
+	local, err := localProjectPath(name, false)
+	if err != nil {
+		return false, fmt.Errorf("invalid project path from Git: %w", err)
+	}
+	for rest := local; ; {
+		component, remaining, hasParent := strings.Cut(rest, string(filepath.Separator))
 		root = filepath.Join(root, component)
 		info, err := os.Lstat(root)
 		if errors.Is(err, fs.ErrNotExist) {

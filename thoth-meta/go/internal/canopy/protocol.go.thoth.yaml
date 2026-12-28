@@ -11,6 +11,7 @@ meta:
     - validVersion
     - validateCheck
     - validateIssues
+    - validateResponseFields
   import_files_list:
     - bytes
     - encoding/json
