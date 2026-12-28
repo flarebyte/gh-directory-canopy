@@ -25,7 +25,8 @@ FAILED:
 
 These examples use `devOutput.style: "per_test"` and `showPassed: true`.
 Each check identifies its rule, script, and check name. The durations are
-illustrative.
+illustrative. The examples show plain text. With color enabled, the terminal
+renders `✓` in green and `✗` in red.
 
 **Success**. Both API files and the root `Makefile` are selected. Exit status 0.
 

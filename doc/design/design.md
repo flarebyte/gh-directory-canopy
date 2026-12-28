@@ -113,6 +113,7 @@ printf '%s\n' '{"command":"help"}' | python3 script/check_required_path.py
 | directory-reference.execution | Set scriptTimeoutSeconds at the configuration root to change the 30-second default. A script entry can override it with timeoutSeconds. Both fields accept positive whole seconds. Reject zero, negative, or fractional values as configuration errors. | script-timeout-settings | specified |
 | directory-reference.execution | Apply a fresh deadline to each script invocation for run, validate, or help, starting when the runtime is launched. The deadline covers sending the request, reading the response, and waiting for script exit. Dependency preparation is outside this deadline. | script-timeout-execution | specified |
 | directory-reference.reporting | Terminate and reap the script process when its deadline expires. Report an execution error with the rule, script, command, and effective timeout. Discard any response from the timed-out invocation and continue with the remaining selected scripts. | script-timeout-report | specified |
+| directory-reference.reporting | With text color enabled, render passing check ticks and PASS in green and failing check crosses and FAIL in red. Keep the skipped-check symbol uncolored. Preserve the symbols and status words when color is disabled. NO_COLOR takes precedence and JSON mode has no ANSI color codes. | report-color | specified |
 
 ## Rule configuration and file selection
 
@@ -305,7 +306,8 @@ FAILED:
 
 These examples use `devOutput.style: "per_test"` and `showPassed: true`.
 Each check identifies its rule, script, and check name. The durations are
-illustrative.
+illustrative. The examples show plain text. With color enabled, the terminal
+renders `✓` in green and `✗` in red.
 
 **Success**. Both API files and the root `Makefile` are selected. Exit status 0.
 
@@ -521,7 +523,7 @@ For a Bun suite, use `runtime: "bun"` and `dependencies: {manager: "bun", root: 
 
 Flarebyte normalizes the test frameworks' native reports into per-test outcomes and a terminal summary. Canopy uses the same `test` and `action` keys as Flarebyte's Python E2E events, with optional diagnostic details. Scripts supply check results and Canopy computes the totals and formats the output. Canopy attributes failures using the configured script name, including when a script fails to start or return JSON. An empty check list contributes zero tests and passes if the script completed successfully.
 
-Text mode uses the Flarebyte `devOutput` settings and symbols. `color: "auto"` follows the terminal and `NO_COLOR` disables color. Example summary when a check fails:
+Text mode uses the Flarebyte `devOutput` settings and symbols. When color is enabled, passing checks show a green `✓` and failing checks show a red `✗`. The summary colors `PASS` green and `FAIL` red. Skipped checks use an uncolored `↷`. `color: "auto"` follows the terminal and `NO_COLOR` disables color. The symbols and status words are also present in uncolored text. Example summary when a check fails:
 
 ```text
 LINT FAIL duration=42ms tests=2 failed=1 skipped=0 errors=0

@@ -33,7 +33,7 @@ For a Bun suite, use `runtime: "bun"` and `dependencies: {manager: "bun", root: 
 
 Flarebyte normalizes the test frameworks' native reports into per-test outcomes and a terminal summary. Canopy uses the same `test` and `action` keys as Flarebyte's Python E2E events, with optional diagnostic details. Scripts supply check results and Canopy computes the totals and formats the output. Canopy attributes failures using the configured script name, including when a script fails to start or return JSON. An empty check list contributes zero tests and passes if the script completed successfully.
 
-Text mode uses the Flarebyte `devOutput` settings and symbols. `color: "auto"` follows the terminal and `NO_COLOR` disables color. Example summary when a check fails:
+Text mode uses the Flarebyte `devOutput` settings and symbols. When color is enabled, passing checks show a green `✓` and failing checks show a red `✗`. The summary colors `PASS` green and `FAIL` red. Skipped checks use an uncolored `↷`. `color: "auto"` follows the terminal and `NO_COLOR` disables color. The symbols and status words are also present in uncolored text. Example summary when a check fails:
 
 ```text
 LINT FAIL duration=42ms tests=2 failed=1 skipped=0 errors=0
