@@ -1,0 +1,23 @@
+locator: internal/canopy/protocol.go
+meta:
+  function_list:
+    - decodeResponse
+    - hasValueType
+    - knownValueType
+    - readHelp
+    - readScriptResponse
+    - validPointer
+    - validVersion
+    - validateCheck
+    - validateIssues
+  import_files_list:
+    - bytes
+    - encoding/json
+    - fmt
+    - strings
+    - unicode/utf8
+  language: go
+  purpose: Encode and validate the validator script protocol.
+  architecture_notes: Command-specific checks enforce the response shape and pinned script version.
+  responsibilities:
+    - Validate help, check results, diagnostics, and migration advice.

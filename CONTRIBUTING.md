@@ -4,6 +4,8 @@ See the [README](README.md) for installation and usage and the [technical design
 
 Use Go 1.24.1 or newer, Python 3, and GitHub CLI with the Flarebyte extension. Run these checks from the repository root.
 
+Install Bun to exercise the mixed Python and TypeScript E2E case. CI and the manual release workflow pin Bun 1.3.6.
+
 ```sh
 gh flarebyte config validate
 gh flarebyte lint

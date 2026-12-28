@@ -1,0 +1,30 @@
+locator: internal/canopy/scripts.go
+meta:
+  function_list:
+    - newScriptRunner
+    - projectPath
+    - resolveProjectPath
+    - scriptCommand
+  import_files_list:
+    - bytes
+    - context
+    - encoding/json
+    - errors
+    - fmt
+    - io
+    - io/fs
+    - os
+    - os/exec
+    - path/filepath
+    - slices
+    - strings
+    - time
+  language: go
+  method_list:
+    - scriptRunnerinvoke
+    - scriptRunnerprepare
+    - scriptRunnervalidateReports
+  purpose: Launch configured validator runtimes and prepare locked dependencies.
+  architecture_notes: Process execution and path validation are kept separate from the JSON protocol.
+  responsibilities:
+    - Resolve contained paths, enforce deadlines, and capture responses.

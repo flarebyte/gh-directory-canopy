@@ -1,6 +1,6 @@
 # gh-directory-canopy
 
-Directory Canopy is a GitHub CLI extension for maintaining a reference of a project's directory structure. Describe why a rule exists and inspect which project files it matches. Script execution is planned.
+Directory Canopy is a GitHub CLI extension for maintaining a reference of a project's directory structure. Describe why a rule exists, inspect which files it matches, and run Python or Bun validators against those files.
 
 ![Canopy of tree knowledges](./gh-directory-canopy-hero.jpg)
 
@@ -23,6 +23,14 @@ Place a [Canopy configuration](doc/design-meta/examples/.gh-directory-canopy.cue
 gh directory-canopy describe api-source
 gh directory-canopy filter api-source --format json
 gh directory-canopy filter --all --count
+```
+
+With the configured scripts and runtimes installed, inspect their settings and run the rules.
+
+```sh
+gh directory-canopy script-help api-source required-path
+gh directory-canopy validate --all
+gh directory-canopy run --all --format json
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks.

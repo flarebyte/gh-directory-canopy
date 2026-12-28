@@ -1,0 +1,7 @@
+locator: internal/canopy/protocol_test.go
+meta:
+  function_list:
+    - TestRejectMalformedScriptResponses
+  import_files_list:
+    - testing
+  language: go

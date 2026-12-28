@@ -1,6 +1,8 @@
 # Technical design
 
-The Go entry point at `cmd/gh-directory-canopy` hands off to `internal/canopy`. Canopy resolves the project root, validates the CUE configuration, and renders `describe` and `filter` output. File discovery uses Git and applies the filters with Go's standard library. Script execution is future work.
+The Go entry point at `cmd/gh-directory-canopy` hands off to `internal/canopy`. Canopy resolves the project root and validates the CUE configuration. File discovery uses Git and applies the filters with Go's standard library.
+
+`script-help`, `validate`, and `run` launch the configured Python or Bun entry points from the project root. Canopy sends a JSON request on stdin, decodes stdout as one response, and forwards script logs to stderr. A timeout cancels the child runtime. Run reports preserve rule and script order and separate check failures, invalid settings, and execution errors.
 
 The [design report](doc/design/design.md) records the specification and open questions. Its sources live in [doc/design-meta](doc/design-meta/AGENTS.md).
 

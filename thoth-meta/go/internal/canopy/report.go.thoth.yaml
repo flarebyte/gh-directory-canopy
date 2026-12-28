@@ -1,0 +1,23 @@
+locator: internal/canopy/report.go
+meta:
+  function_list:
+    - paint
+    - reportColor
+    - writeCheckEvent
+    - writeFailure
+    - writeHelp
+    - writeReport
+  import_files_list:
+    - fmt
+    - io
+    - os
+    - strings
+    - time
+  language: go
+  method_list:
+    - runReportexitCode
+    - runReportrecord
+  purpose: Render human and machine-readable validation reports.
+  architecture_notes: Report rendering consumes recorded script outcomes independently of execution.
+  responsibilities:
+    - Aggregate counts and render checks, issues, colors, and report file paths.
