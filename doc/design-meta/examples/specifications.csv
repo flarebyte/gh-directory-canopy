@@ -1,0 +1,4 @@
+id,status,description,concept
+project-purpose,goal,Maintain a reference of a project's directory structure.,directory-reference
+cli-help,implemented,With no arguments or a single help flag (--help or -h) print usage to standard output and return exit status 0.,cli.usage
+cli-invalid-arguments,implemented,For any other arguments print a usage error to standard error and return exit status 2.,cli.usage

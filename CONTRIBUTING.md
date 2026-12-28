@@ -15,3 +15,13 @@ gh flarebyte build --target linux-amd64
 Run `./ready.sh` from a feature branch before opening a PR. Use `gh flarebyte meta` after source changes to refresh Thoth metadata.
 
 After refreshing shared files with `gh arrow sync`, run `chmod 755 ready.sh` to restore the script's executable bit.
+
+## Design specs
+
+Record specs in [doc/design-meta](doc/design-meta/AGENTS.md). With `flyb` on your PATH, regenerate the design report from the repository root.
+
+```sh
+gh flarebyte doc
+```
+
+Review the generated Markdown alongside its source changes.
