@@ -4,6 +4,7 @@ meta:
     - TestLocalProjectPathHonorsPlatformFileNames
     - TestLockedPreparationAndRuntimeCommand
     - TestMissingScriptToolsSuggestInstallation
+    - TestScriptRunnerRejectsInvalidEntrypointsAndReports
   import_files_list:
     - io
     - os

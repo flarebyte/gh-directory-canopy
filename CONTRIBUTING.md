@@ -11,11 +11,12 @@ gh flarebyte config validate
 go vet ./...
 gh flarebyte lint
 gh flarebyte test
+gh flarebyte cov
 gh flarebyte e2e
 gh flarebyte build --target linux-amd64
 ```
 
-The [CI workflow](.github/workflows/ci.yml) runs Go vet, the Go and Python E2E suites, and all configured builds. It also installs the Linux binary as a local GitHub CLI extension and verifies dispatch. The [manual release workflow](.github/workflows/release.yml) takes its version from `release.version` in `.gh-flarebyte.cue` and builds from the default branch.
+CI and manual release verification enforce a 90% Go statement coverage minimum. The [CI workflow](.github/workflows/ci.yml) also runs Go vet, the Go and Python E2E suites, and all configured builds. It installs the Linux binary as a local GitHub CLI extension and verifies dispatch. The [manual release workflow](.github/workflows/release.yml) takes its version from `release.version` in `.gh-flarebyte.cue` and builds from the default branch.
 
 Run `./ready.sh` from a feature branch before opening a PR. Use `gh flarebyte meta` after source changes to refresh Thoth metadata.
 

@@ -2,7 +2,9 @@ locator: internal/canopy/config_test.go
 meta:
   function_list:
     - TestConfigPreservesScriptValues
+    - TestConfigRejectsInvalidRules
   import_files_list:
     - encoding/json
+    - strings
     - testing
   language: go

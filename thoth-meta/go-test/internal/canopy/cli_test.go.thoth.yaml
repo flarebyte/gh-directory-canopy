@@ -1,0 +1,26 @@
+locator: internal/canopy/cli_test.go
+meta:
+  function_list:
+    - TestCLIInspection
+    - TestCLIScriptReports
+    - TestCLIUsageErrors
+    - initTestGit
+    - requireContains
+    - runCLI
+    - testFilter
+    - testRule
+    - writeTestFile
+    - writeTestRules
+  import_files_list:
+    - bytes
+    - encoding/json
+    - errors
+    - fmt
+    - io
+    - os
+    - os/exec
+    - path/filepath
+    - runtime
+    - strings
+    - testing
+  language: go

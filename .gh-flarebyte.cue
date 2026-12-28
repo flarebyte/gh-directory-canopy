@@ -41,8 +41,8 @@ repository: {
 devOutput: { color: "auto", style: "summary", showPassed: true }
 
 coverage: {
-  min: 0
-  enforceMin: false
+  min: 90
+  enforceMin: true
 }
 
 e2e: {

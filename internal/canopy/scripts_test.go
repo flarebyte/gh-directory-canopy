@@ -129,3 +129,39 @@ func TestLockedPreparationAndRuntimeCommand(t *testing.T) {
 		})
 	}
 }
+
+func TestScriptRunnerRejectsInvalidEntrypointsAndReports(t *testing.T) {
+	root := t.TempDir()
+	runner := newScriptRunner(root, 30, io.Discard)
+	writeTestFile(t, filepath.Join(root, "check.ts"), "")
+	writeTestFile(t, filepath.Join(root, "report.txt"), "")
+	for name, want := range map[string]string{"missing.py": "script path", "check.ts": "does not match runtime"} {
+		_, err := runner.invoke(t.Context(), "help", script{Runtime: "python3", Path: name}, helpRequest{Command: "help"})
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("invoke(%q) error = %v, want %q", name, err, want)
+		}
+	}
+	for _, reports := range [][]string{{"../report.txt"}, {"missing.txt"}, {"report.txt", "report.txt"}} {
+		if err := runner.validateReports(reports); err == nil {
+			t.Errorf("accepted report paths %q", reports)
+		}
+	}
+	if _, err := resolveProjectPath(root, "report.txt", true); err == nil || !strings.Contains(err.Error(), "must be a directory") {
+		t.Fatalf("directory resolution error = %v", err)
+	}
+	if err := os.Mkdir(filepath.Join(root, "directory"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := resolveProjectPath(root, "directory", false); err == nil || !strings.Contains(err.Error(), "must be a regular file") {
+		t.Fatalf("file resolution error = %v", err)
+	}
+
+	external := filepath.Join(t.TempDir(), "report.txt")
+	writeTestFile(t, external, "")
+	if err := os.Symlink(external, filepath.Join(root, "escape.txt")); err != nil {
+		t.Skipf("cannot create symlink: %v", err)
+	}
+	if err := runner.validateReports([]string{"escape.txt"}); err == nil || !strings.Contains(err.Error(), "escapes") {
+		t.Fatalf("external report error = %v", err)
+	}
+}
