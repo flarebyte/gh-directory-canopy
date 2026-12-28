@@ -33,3 +33,9 @@ gh directory-canopy filter --all
 gh directory-canopy filter --all --format json
 gh directory-canopy filter --all --count
 gh directory-canopy filter --all --count --format json
+
+# Read why rules exist without scanning files or running scripts.
+gh directory-canopy describe api-source
+gh directory-canopy describe api-source --format json
+gh directory-canopy describe --all
+gh directory-canopy describe --all --format json

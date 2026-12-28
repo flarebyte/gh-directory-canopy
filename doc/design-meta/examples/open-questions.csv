@@ -1,4 +1,1 @@
 id,question,concept
-reference-commands,Which additional operations should the CLI expose beyond validation and file-match inspection?,directory-reference
-reference-format,What reference data should the project persist separately from its rule configuration?,directory-reference
-reference-output,How should developers browse rule metadata outside validation runs?,directory-reference

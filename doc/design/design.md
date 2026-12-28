@@ -19,18 +19,6 @@ Rule configuration, file selection, script execution, and validation reporting.
 | JSON request and result exchanged with scripts | directory-reference.protocol | directory-reference |
 | Human and machine-readable validation reports | directory-reference.reporting | directory-reference |
 
-## Open questions
-
-### Directory reference
-
-#### Open questions
-
-| concept | id | question |
-| --- | --- | --- |
-| directory-reference | reference-commands | Which additional operations should the CLI expose beyond validation and file-match inspection? |
-| directory-reference | reference-format | What reference data should the project persist separately from its rule configuration? |
-| directory-reference | reference-output | How should developers browse rule metadata outside validation runs? |
-
 ## Project specification
 
 ### Requirements and current CLI behavior
@@ -73,6 +61,12 @@ gh directory-canopy filter --all
 gh directory-canopy filter --all --format json
 gh directory-canopy filter --all --count
 gh directory-canopy filter --all --count --format json
+
+# Read why rules exist without scanning files or running scripts.
+gh directory-canopy describe api-source
+gh directory-canopy describe api-source --format json
+gh directory-canopy describe --all
+gh directory-canopy describe --all --format json
 ```
 
 #### Specifications
@@ -126,6 +120,13 @@ gh directory-canopy filter --all --count --format json
 | directory-reference.filtering | For one rule, text emits one relative file path per line and JSON emits an array of path strings. For all rules, text groups paths under rule headings and JSON emits an array of objects with rule and files fields. Preserve configuration order across rules and sort and deduplicate files within each rule. Include rules with no matches. A path may appear under multiple rules. | filter-output | specified |
 | directory-reference.filtering | Use filter --all --count to emit each rule's matching file count, including zero. Text emits one tab-separated rule name and count per line. JSON emits an array of objects with rule and count fields. Count each path once per rule and omit file paths from the output. | filter-count | specified |
 | directory-reference.reporting | Use --format text or --format json to override devOutput.format for a filter invocation. Send results to standard output and errors to standard error. Exit 0 for successful filtering even when the result is empty, 1 for file discovery errors, and 2 for invalid arguments or configuration. | filter-format | specified |
+| directory-reference.configuration | Starting from the current working directory, walk upward and use the nearest ancestor with .gh-directory-canopy.cue as the project root. If no configuration is found, report a configuration error. Resolve configured paths from that root. | project-root-discovery | specified |
+| directory-reference.filtering | For run and filter, enumerate tracked files and untracked files that Git does not ignore from the project root. Use NUL-delimited git ls-files output and scope enumeration to the project subtree. Include tracked files even if an ignore rule matches them. Require the project root to be in a Git worktree. | candidate-discovery | specified |
+| directory-reference.filtering | Evaluate rules against existing regular files. Skip deleted paths, directories, and symlinks, including paths reached through symlinked parent directories. Deduplicate candidates and normalize separators to forward slashes before applying filters. | candidate-file-types | specified |
+| directory-reference | Keep the directory reference and its rule metadata in .gh-directory-canopy.cue. Compute file matches on demand. Canopy stores no separate file inventory. Scripts can write optional report files. | reference-persistence | specified |
+| directory-reference.configuration | Use describe <rule-name> or describe --all to read configured rule metadata without discovering files, preparing dependencies, or running scripts. Require exactly one selector and preserve configuration order for all rules. | describe-selection | specified |
+| directory-reference.reporting | Show rule name, description, purpose, architecture_notes, and responsibilities. Text uses labeled sections with one bullet per responsibility. JSON returns a metadata object for one rule and an array of those objects for all rules. Support --format text or --format json to override devOutput.format. | describe-output | specified |
+| directory-reference.reporting | Write described metadata to standard output. Write argument or configuration errors to standard error and exit 2. Successful description exits 0. | describe-errors | specified |
 
 ## Rule configuration and file selection
 
@@ -212,6 +213,62 @@ $ gh directory-canopy filter --all --count --format text
 api-source	2
 build-files	2
 ```
+```
+
+### Inspect rule metadata
+
+#### Describe JSON output
+
+```ts
+import type { RuleMetadata } from "./configuration";
+
+export type DescribeRule = RuleMetadata;
+export type DescribeAllRules = RuleMetadata[];
+
+// gh directory-canopy describe api-source --format json
+export const apiSource: DescribeRule = {
+  "name": "api-source",
+  "description": "TypeScript API source under src/ and lib/.",
+  "purpose": "Keep request handling easy to locate.",
+  "architecture_notes": "API modules translate requests into application calls.",
+  "responsibilities": [
+    "Parse incoming requests.",
+    "Map application results to responses."
+  ]
+};
+
+// gh directory-canopy describe --all --format json
+export const rules: DescribeAllRules = [
+  apiSource,
+  {
+    "name": "build-files",
+    "description": "Makefiles at any directory depth.",
+    "purpose": "Document the build entry point.",
+    "architecture_notes": "Makefiles define developer commands for their directories.",
+    "responsibilities": ["Provide the build targets."]
+  }
+];
+```
+
+#### Describe text output
+
+```markdown
+Use `describe` to see why a rule exists. The command reads metadata from the
+project configuration. It does not scan files or execute validators.
+
+```console
+$ gh directory-canopy describe api-source --format text
+api-source
+Description: TypeScript API source under src/ and lib/.
+Purpose: Keep request handling easy to locate.
+Architecture notes: API modules translate requests into application calls.
+Responsibilities:
+- Parse incoming requests.
+- Map application results to responses.
+```
+
+`describe --all` prints the same fields for each rule in configuration order.
+Use `--format json` for the same metadata in structured form.
 ```
 
 ### Project-root configuration

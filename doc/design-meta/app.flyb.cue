@@ -25,6 +25,9 @@ reports: [{
 		}, {
 			title: "Inspect file matches"
 			notes: ["canopy.filter-text", "canopy.filter-json"]
+		}, {
+			title: "Inspect rule metadata"
+			notes: ["canopy.describe-text", "canopy.describe-json"]
 		}]
 	}, {
 		title: "Rule execution and reporting"
@@ -40,12 +43,6 @@ reports: [{
 		}, {
 			title: "Example command output"
 			notes: ["canopy.run-output"]
-		}]
-	}, {
-		title: "Open questions"
-		sections: [{
-			title: "Directory reference"
-			notes: ["canopy.open-questions"]
 		}]
 	}, {
 		title: "Concept registry"
@@ -88,11 +85,15 @@ notes: [{
 	title:    "How to read the example"
 	markdown: "The candidate paths are the inputs to both example rules. The matching_rules column shows which rules select each path. An empty cell means neither rule selects it. Canopy supplies the paths selected by a rule in the files field of each of its script requests."
 }, {
-	name:     "canopy.open-questions"
-	title:    "Open questions"
-	filepath: "examples/open-questions.csv"
-	arguments: ["format-csv=table"]
-	labels: ["csv", "question"]
+	name:     "canopy.describe-text"
+	title:    "Describe text output"
+	filepath: "examples/describe-output.md"
+	labels: ["cli", "example"]
+}, {
+	name:     "canopy.describe-json"
+	title:    "Describe JSON output"
+	filepath: "examples/describe-output.ts"
+	labels: ["cli", "example", "typescript"]
 }, {
 	name:     "canopy.specifications"
 	title:    "Specifications"
