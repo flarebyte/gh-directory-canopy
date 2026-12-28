@@ -22,6 +22,9 @@ reports: [{
 		}, {
 			title: "Example inputs and matching output"
 			notes: ["canopy.matching-example-context", "canopy.matching-example"]
+		}, {
+			title: "Inspect file matches"
+			notes: ["canopy.filter-text", "canopy.filter-json"]
 		}]
 	}, {
 		title: "Rule execution and reporting"
@@ -101,6 +104,16 @@ notes: [{
 	title:    "Script request, responses, and aggregate JSON report"
 	filepath: "examples/script-protocol.ts"
 	labels: ["example", "typescript"]
+}, {
+	name:     "canopy.filter-text"
+	title:    "Filter text output"
+	filepath: "examples/filter-output.md"
+	labels: ["cli", "example"]
+}, {
+	name:     "canopy.filter-json"
+	title:    "Filter JSON output"
+	filepath: "examples/filter-output.ts"
+	labels: ["cli", "example", "typescript"]
 }, {
 	name:     "canopy.python-validator"
 	title:    "Python required-path validator"

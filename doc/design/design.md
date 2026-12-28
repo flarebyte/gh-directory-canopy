@@ -27,9 +27,9 @@ Rule configuration, file selection, script execution, and validation reporting.
 
 | concept | id | question |
 | --- | --- | --- |
-| directory-reference | reference-commands | Which additional operations should the CLI expose beyond running validation rules? |
+| directory-reference | reference-commands | Which additional operations should the CLI expose beyond validation and file-match inspection? |
 | directory-reference | reference-format | What reference data should the project persist separately from its rule configuration? |
-| directory-reference | reference-output | Should the CLI expose a separate way to inspect matching files and rule metadata outside validation runs? |
+| directory-reference | reference-output | How should developers browse rule metadata outside validation runs? |
 
 ## Project specification
 
@@ -65,6 +65,14 @@ gh directory-canopy validate --all
 
 # Inspect a script with its runtime before updating an older CUE entry.
 printf '%s\n' '{"command":"help"}' | python3 script/check_required_path.py
+
+# Inspect matches without running scripts.
+gh directory-canopy filter api-source
+gh directory-canopy filter api-source --format json
+gh directory-canopy filter --all
+gh directory-canopy filter --all --format json
+gh directory-canopy filter --all --count
+gh directory-canopy filter --all --count --format json
 ```
 
 #### Specifications
@@ -114,6 +122,10 @@ printf '%s\n' '{"command":"help"}' | python3 script/check_required_path.py
 | directory-reference.execution | Apply a fresh deadline to each script invocation for run, validate, or help, starting when the runtime is launched. The deadline covers sending the request, reading the response, and waiting for script exit. Dependency preparation is outside this deadline. | script-timeout-execution | specified |
 | directory-reference.reporting | Terminate and reap the script process when its deadline expires. Report an execution error with the rule, script, command, and effective timeout. Discard any response from the timed-out invocation and continue with the remaining selected scripts. | script-timeout-report | specified |
 | directory-reference.reporting | With text color enabled, render passing check ticks and PASS in green and failing check crosses and FAIL in red. Keep the skipped-check symbol uncolored. Preserve the symbols and status words when color is disabled. NO_COLOR takes precedence and JSON mode has no ANSI color codes. | report-color | specified |
+| directory-reference.filtering | Use filter <rule-name> or filter --all to select files without launching scripts, preparing their dependencies, or requesting script help or validation. Use the same file discovery and matching logic as run. Require exactly one selector. | filter-selection | specified |
+| directory-reference.filtering | For one rule, text emits one relative file path per line and JSON emits an array of path strings. For all rules, text groups paths under rule headings and JSON emits an array of objects with rule and files fields. Preserve configuration order across rules and sort and deduplicate files within each rule. Include rules with no matches. A path may appear under multiple rules. | filter-output | specified |
+| directory-reference.filtering | Use filter --all --count to emit each rule's matching file count, including zero. Text emits one tab-separated rule name and count per line. JSON emits an array of objects with rule and count fields. Count each path once per rule and omit file paths from the output. | filter-count | specified |
+| directory-reference.reporting | Use --format text or --format json to override devOutput.format for a filter invocation. Send results to standard output and errors to standard error. Exit 0 for successful filtering even when the result is empty, 1 for file discovery errors, and 2 for invalid arguments or configuration. | filter-format | specified |
 
 ## Rule configuration and file selection
 
@@ -137,6 +149,70 @@ printf '%s\n' '{"command":"help"}' | python3 script/check_required_path.py
 #### How to read the example
 
 The candidate paths are the inputs to both example rules. The matching_rules column shows which rules select each path. An empty cell means neither rule selects it. Canopy supplies the paths selected by a rule in the files field of each of its script requests.
+
+### Inspect file matches
+
+#### Filter JSON output
+
+```ts
+export type RuleFiles = string[];
+export type AllRuleFiles = { rule: string; files: string[] }[];
+export type AllRuleCounts = { rule: string; count: number }[];
+
+// gh directory-canopy filter api-source --format json
+export const apiFiles: RuleFiles = ["lib/api/view.tsx", "src/modules/api/user.ts"];
+
+// gh directory-canopy filter --all --format json
+export const ruleFiles: AllRuleFiles = [
+  { "rule": "api-source", "files": apiFiles },
+  { "rule": "build-files", "files": ["Makefile", "tools/Makefile"] },
+];
+
+// gh directory-canopy filter --all --count --format json
+export const ruleCounts: AllRuleCounts = [
+  { "rule": "api-source", "count": 2 },
+  { "rule": "build-files", "count": 2 },
+];
+```
+
+#### Filter text output
+
+```markdown
+The filter command uses the example configuration and candidate paths in the
+file-selection section. It does not invoke any validators.
+
+**One rule.** Each output line is a project-relative file path. A rule with no
+matches returns empty text or a JSON array of length zero.
+
+```console
+$ gh directory-canopy filter api-source --format text
+lib/api/view.tsx
+src/modules/api/user.ts
+```
+
+**All rules.** Each heading identifies the rule for the paths beneath it.
+A rule with no matches still gets a heading.
+
+```console
+$ gh directory-canopy filter --all --format text
+[api-source]
+lib/api/view.tsx
+src/modules/api/user.ts
+
+[build-files]
+Makefile
+tools/Makefile
+```
+
+**Counts for all rules.** Each output line contains the rule name and count
+separated by a tab. Rules with no matches return zero.
+
+```console
+$ gh directory-canopy filter --all --count --format text
+api-source	2
+build-files	2
+```
+```
 
 ### Project-root configuration
 

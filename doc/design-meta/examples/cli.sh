@@ -25,3 +25,11 @@ gh directory-canopy validate --all
 
 # Inspect a script with its runtime before updating an older CUE entry.
 printf '%s\n' '{"command":"help"}' | python3 script/check_required_path.py
+
+# Inspect matches without running scripts.
+gh directory-canopy filter api-source
+gh directory-canopy filter api-source --format json
+gh directory-canopy filter --all
+gh directory-canopy filter --all --format json
+gh directory-canopy filter --all --count
+gh directory-canopy filter --all --count --format json
