@@ -34,6 +34,9 @@ reports: [{
 		}, {
 			title: "Flarebyte tooling conventions"
 			notes: ["canopy.tooling"]
+		}, {
+			title: "Example command output"
+			notes: ["canopy.run-output"]
 		}]
 	}, {
 		title: "Open questions"
@@ -113,6 +116,11 @@ notes: [{
 	title:    "Runtime and output conventions"
 	filepath: "examples/tooling.md"
 	labels: ["tooling"]
+}, {
+	name:     "canopy.run-output"
+	title:    "Success and failure examples"
+	filepath: "examples/run-output.md"
+	labels: ["cli", "example", "reporting"]
 }]
 
 relationships: []
