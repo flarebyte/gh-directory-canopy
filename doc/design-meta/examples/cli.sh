@@ -6,3 +6,14 @@ gh directory-canopy -h
 # Exercise usage errors (exit 2).
 gh directory-canopy unknown
 gh directory-canopy --help extra
+
+# Proposed validation commands.
+gh directory-canopy run api-source
+gh directory-canopy run --all
+
+# Replay a captured request directly from a project checkout.
+python3 script/check_required_path.py < request.json
+bun --no-install run script/check_api_names.ts < request.json
+
+# Run integration tests with the repository's configured Flarebyte runtime.
+gh flarebyte e2e

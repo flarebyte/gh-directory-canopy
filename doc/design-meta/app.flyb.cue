@@ -7,7 +7,7 @@ modules: ["core"]
 reports: [{
 	title:       "Directory Canopy specification"
 	filepath:    "../design/design.md"
-	description: "Project goals, rule configuration, file selection, current CLI behavior, and open design questions."
+	description: "Rule configuration, file selection, script execution, and validation reporting."
 	sections: [{
 		title: "Project specification"
 		sections: [{
@@ -22,6 +22,18 @@ reports: [{
 		}, {
 			title: "Example inputs and matching output"
 			notes: ["canopy.matching-example-context", "canopy.matching-example"]
+		}]
+	}, {
+		title: "Rule execution and reporting"
+		sections: [{
+			title: "Script protocol and result examples"
+			notes: ["canopy.script-protocol"]
+		}, {
+			title: "Example validators"
+			notes: ["canopy.python-validator", "canopy.bun-validator"]
+		}, {
+			title: "Flarebyte tooling conventions"
+			notes: ["canopy.tooling"]
 		}]
 	}, {
 		title: "Open questions"
@@ -68,7 +80,7 @@ notes: [{
 }, {
 	name:     "canopy.matching-example-context"
 	title:    "How to read the example"
-	markdown: "The candidate paths are the inputs to both example rules. The matching_rules column shows which rules select each path. An empty cell means neither rule selects it. The table describes matching behavior for verification. The CLI output format is an open design question."
+	markdown: "The candidate paths are the inputs to both example rules. The matching_rules column shows which rules select each path. An empty cell means neither rule selects it. Canopy supplies the paths selected by a rule in the files field of each of its script requests."
 }, {
 	name:     "canopy.open-questions"
 	title:    "Open questions"
@@ -81,6 +93,26 @@ notes: [{
 	filepath: "examples/specifications.csv"
 	arguments: ["format-csv=table"]
 	labels: ["csv", "specification"]
+}, {
+	name:     "canopy.script-protocol"
+	title:    "Script request, responses, and aggregate JSON report"
+	filepath: "examples/script-protocol.ts"
+	labels: ["example", "typescript"]
+}, {
+	name:     "canopy.python-validator"
+	title:    "Python required-path validator"
+	filepath: "examples/script/check_required_path.py"
+	labels: ["example", "python"]
+}, {
+	name:     "canopy.bun-validator"
+	title:    "Bun API filename validator"
+	filepath: "examples/script/check_api_names.ts"
+	labels: ["example", "typescript"]
+}, {
+	name:     "canopy.tooling"
+	title:    "Runtime and output conventions"
+	filepath: "examples/tooling.md"
+	labels: ["tooling"]
 }]
 
 relationships: []

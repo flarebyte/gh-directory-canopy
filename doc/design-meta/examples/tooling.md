@@ -1,0 +1,32 @@
+### Runtime and test alignment
+
+Use the same tooling conventions as `gh flarebyte script` and `gh flarebyte e2e`. Canopy invokes the runtime directly to deliver the JSON request on stdin and capture the response. A script without a dependency block uses the installed runtime. For dependencies, use the same locked project and dependency root as the Flarebyte suite when the script tests share its packages. Keep Bun entry points in the Bun project when using an isolated dependency root so imports resolve from its installed dependencies.
+
+Continue to run integration tests with `gh flarebyte e2e`. Its Python mode discovers `test_*.py` with unittest and its Bun mode runs `bun test` with a JUnit reporter. A suite can invoke the Canopy CLI or replay JSON fixtures against rule scripts. Select the test suite's runtime in `.gh-flarebyte.cue` independently of the per-script runtime in `.gh-directory-canopy.cue`. A Python suite can exercise a rule that launches both runtimes.
+
+For example, when the Python validator and its integration tests share a locked uv project at the repository root, set `dependencies: {manager: "uv", root: "."}` on the Canopy script entry. Use the same dependency block in the Flarebyte suite.
+
+```cue
+e2e: {
+	runtime: "python3"
+	root: "e2e"
+	dependencies: {manager: "uv", root: "."}
+}
+```
+
+For a Bun suite, use `runtime: "bun"` and `dependencies: {manager: "bun", root: "."}` when the repository root has the Bun project and lockfile.
+
+### Reporting alignment
+
+Flarebyte normalizes the test frameworks' native reports into per-test outcomes and a terminal summary. Canopy uses the same `test` and `action` keys as Flarebyte's Python E2E events, with optional diagnostic details. Scripts supply check results and Canopy computes the totals and formats the output. An empty check list contributes zero tests and passes if the script completed successfully.
+
+Text mode uses the Flarebyte `devOutput` settings and symbols. `color: "auto"` follows the terminal and `NO_COLOR` disables color. Example summary when a check fails:
+
+```text
+LINT FAIL duration=42ms tests=2 failed=1 skipped=0 errors=0
+FAILED:
+- api-source / script/check_required_path.py / required-path
+  Expected src/modules/api/user.ts among the selected files.
+```
+
+Set `devOutput.format: "json"` for machine-readable output. This is a Canopy setting. It includes all check results regardless of `style`, `color`, or `showPassed`.

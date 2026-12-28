@@ -1,15 +1,32 @@
 // Type reference for the CUE configuration. The runtime configuration is CUE.
 export interface CanopyConfiguration {
   rules: CanopyRule[];
+  devOutput?: DevOutput;
 }
 
-export interface CanopyRule {
+export interface RuleMetadata {
   name: string;
   description: string;
   purpose: string;
   architecture_notes: string;
   responsibilities: string[];
+}
+
+export interface CanopyRule extends RuleMetadata {
   filters?: FileFilters;
+  values?: Record<string, string>;
+  scripts: [RuleScript, ...RuleScript[]];
+}
+
+export type RuleScript =
+  | { path: string; runtime?: "python3"; dependencies?: { manager: "uv"; root: string } }
+  | { path: string; runtime: "bun"; dependencies?: { manager: "bun"; root: string } };
+
+export interface DevOutput {
+  format?: "text" | "json"; // Default: text.
+  color?: "auto" | "true" | "false" | boolean; // Default: auto. NO_COLOR takes precedence.
+  style?: "summary" | "per_test"; // Default: summary.
+  showPassed?: boolean; // Default: true.
 }
 
 export interface FileFilters {

@@ -1,4 +1,11 @@
 // Example project-root configuration.
+devOutput: {
+	format:     "text"
+	color:      "auto"
+	style:      "summary"
+	showPassed: true
+}
+
 rules: [{
 	name:               "api-source"
 	description:        "TypeScript API source under src/ and lib/."
@@ -8,6 +15,15 @@ rules: [{
 		"Parse incoming requests.",
 		"Map application results to responses.",
 	]
+	values: {
+		requiredPath: "src/modules/api/user.ts"
+	}
+	scripts: [{
+		path: "script/check_required_path.py"
+	}, {
+		path:    "script/check_api_names.ts"
+		runtime: "bun"
+	}]
 	filters: {
 		include: {
 			extensions: [".ts", ".tsx"]
@@ -25,6 +41,12 @@ rules: [{
 	purpose:            "Document the build entry point."
 	architecture_notes: "Makefiles define developer commands for their directories."
 	responsibilities: ["Provide the build targets."]
+	values: {
+		requiredPath: "Makefile"
+	}
+	scripts: [{
+		path: "script/check_required_path.py"
+	}]
 	filters: {
 		include: {
 			names: ["Makefile"]
