@@ -32,3 +32,12 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+/.gh-corkboard/
+
+# Local build and test artifacts
+/build/
+/temp/
+/.gocache/
+/.gomodcache/
+__pycache__/
+*.pyc

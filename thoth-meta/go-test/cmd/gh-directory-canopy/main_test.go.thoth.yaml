@@ -1,0 +1,9 @@
+locator: cmd/gh-directory-canopy/main_test.go
+meta:
+  function_list:
+    - TestRun
+  import_files_list:
+    - bytes
+    - strings
+    - testing
+  language: go

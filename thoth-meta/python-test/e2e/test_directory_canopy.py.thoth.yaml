@@ -1,0 +1,20 @@
+locator: e2e/test_directory_canopy.py
+meta:
+  class_list:
+    - DirectoryCanopyTest
+  function_list: []
+  import_files_list:
+    - os
+    - pathlib
+    - subprocess
+    - tempfile
+    - unittest
+  language: python
+  method_list:
+    - DirectoryCanopyTest.invoke
+    - DirectoryCanopyTest.setUpClass
+    - DirectoryCanopyTest.test_help
+    - DirectoryCanopyTest.test_unknown_command
+  testcase_titles_list:
+    - DirectoryCanopyTest.test_help
+    - DirectoryCanopyTest.test_unknown_command
