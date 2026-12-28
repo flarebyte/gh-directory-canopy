@@ -178,41 +178,37 @@ export const ruleCounts: AllRuleCounts = [
 
 #### Filter text output
 
-```markdown
-The filter command uses the example configuration and candidate paths in the
-file-selection section. It does not invoke any validators.
+```yaml
+notes: |
+  The examples use the configured rules and candidate paths in the file-selection section.
+  Filter runs no validators.
+examples:
+  - name: one-rule
+    description: "Each line is a relative file path. No matches yield empty text or an empty JSON array."
+    command: gh directory-canopy filter api-source --format text
+    stdout: |
+      lib/api/view.tsx
+      src/modules/api/user.ts
+    exitCode: 0
+  - name: all-rules
+    description: "Each heading identifies a rule. Rules with no matches still have a heading."
+    command: gh directory-canopy filter --all --format text
+    stdout: |
+      [api-source]
+      lib/api/view.tsx
+      src/modules/api/user.ts
 
-**One rule.** Each output line is a project-relative file path. A rule with no
-matches returns empty text or a JSON array of length zero.
-
-```console
-$ gh directory-canopy filter api-source --format text
-lib/api/view.tsx
-src/modules/api/user.ts
-```
-
-**All rules.** Each heading identifies the rule for the paths beneath it.
-A rule with no matches still gets a heading.
-
-```console
-$ gh directory-canopy filter --all --format text
-[api-source]
-lib/api/view.tsx
-src/modules/api/user.ts
-
-[build-files]
-Makefile
-tools/Makefile
-```
-
-**Counts for all rules.** Each output line contains the rule name and count
-separated by a tab. Rules with no matches return zero.
-
-```console
-$ gh directory-canopy filter --all --count --format text
-api-source	2
-build-files	2
-```
+      [build-files]
+      Makefile
+      tools/Makefile
+    exitCode: 0
+  - name: all-rule-counts
+    description: "A tab separates each rule name and count. Rules with no matches return zero."
+    command: gh directory-canopy filter --all --count --format text
+    stdout: |
+      api-source	2
+      build-files	2
+    exitCode: 0
 ```
 
 ### Inspect rule metadata
@@ -252,23 +248,17 @@ export const rules: DescribeAllRules = [
 
 #### Describe text output
 
-```markdown
-Use `describe` to see why a rule exists. The command reads metadata from the
-project configuration. It does not scan files or execute validators.
-
-```console
-$ gh directory-canopy describe api-source --format text
-api-source
-Description: TypeScript API source under src/ and lib/.
-Purpose: Keep request handling easy to locate.
-Architecture notes: API modules translate requests into application calls.
-Responsibilities:
-- Parse incoming requests.
-- Map application results to responses.
-```
-
-`describe --all` prints the same fields for each rule in configuration order.
-Use `--format json` for the same metadata in structured form.
+```yaml
+command: gh directory-canopy describe api-source --format text
+stdout: |
+  api-source
+  Description: TypeScript API source under src/ and lib/.
+  Purpose: Keep request handling easy to locate.
+  Architecture notes: API modules translate requests into application calls.
+  Responsibilities:
+  - Parse incoming requests.
+  - Map application results to responses.
+exitCode: 0
 ```
 
 ### Project-root configuration
@@ -411,68 +401,52 @@ export interface FileFilter {
 
 #### Success and failure examples
 
-```markdown
-### One script through a single-script rule
-
-The example configuration's `build-files` rule runs only the
-`required-path` script. These examples use `devOutput.style: "summary"`.
-
-**Success**. The root `Makefile` is selected. Exit status 0.
-
-```console
-$ gh directory-canopy run build-files
-LINT PASS duration=23ms tests=1 failed=0 skipped=0 errors=0
-```
-
-**Failure**. Only `tools/Makefile` is selected, so the required root file is
-missing. Exit status 1.
-
-```console
-$ gh directory-canopy run build-files
-LINT FAIL duration=23ms tests=1 failed=1 skipped=0 errors=0
-FAILED:
-- build-files / required-path (script/check_required_path.py) / required-path
-  Expected Makefile among the selected files.
-```
-
-### All rules and scripts
-
-These examples use `devOutput.style: "per_test"` and `showPassed: true`.
-Each check identifies its rule, script, and check name. The durations are
-illustrative. The examples show plain text. With color enabled, the terminal
-renders `✓` in green and `✗` in red.
-
-**Success**. Both API files and the root `Makefile` are selected. Exit status 0.
-
-```console
-$ gh directory-canopy run --all
-✓ api-source / required-path / required-path
-✓ api-source / api-filenames / lowercase-api-name:lib/api/view.tsx
-✓ api-source / api-filenames / lowercase-api-name:src/modules/api/user.ts
-✓ build-files / required-path / required-path
-LINT PASS duration=64ms tests=4 failed=0 skipped=0 errors=0
-```
-
-**Failure**. An additional selected API file named `User.ts` fails the
-lowercase check. The build rule still runs and passes. Exit status 1.
-
-```console
-$ gh directory-canopy run --all
-✓ api-source / required-path / required-path
-✓ api-source / api-filenames / lowercase-api-name:lib/api/view.tsx
-✗ api-source / api-filenames / lowercase-api-name:src/modules/api/User.ts
-✓ api-source / api-filenames / lowercase-api-name:src/modules/api/user.ts
-✓ build-files / required-path / required-path
-LINT FAIL duration=64ms tests=5 failed=1 skipped=0 errors=0
-FAILED:
-- api-source / api-filenames (script/check_api_names.ts) / lowercase-api-name:src/modules/api/User.ts
-  at src/modules/api/User.ts
-  Use a lowercase API filename.
-```
-
-Set `devOutput.format: "json"` to get the same outcomes grouped by rule and
-script, with structured check locations. The script protocol section includes
-an aggregate JSON example.
+```yaml
+notes: |
+  Single-rule examples use summary style. All-rule examples use per_test style with showPassed enabled.
+  Durations are illustrative. Terminal color renders ticks green and crosses red when enabled.
+  JSON mode groups the same outcomes by rule and script and preserves structured check locations.
+examples:
+  - name: single-rule-success
+    description: "The required-path script selects the root Makefile."
+    command: gh directory-canopy run build-files
+    stdout: |
+      LINT PASS duration=23ms tests=1 failed=0 skipped=0 errors=0
+    exitCode: 0
+  - name: single-rule-failure
+    description: "Only tools/Makefile is selected, so the required root file is missing."
+    command: gh directory-canopy run build-files
+    stdout: |
+      LINT FAIL duration=23ms tests=1 failed=1 skipped=0 errors=0
+      FAILED:
+      - build-files / required-path (script/check_required_path.py) / required-path
+        Expected Makefile among the selected files.
+    exitCode: 1
+  - name: all-rules-success
+    description: "Both API files and the root Makefile are selected."
+    command: gh directory-canopy run --all
+    stdout: |
+      ✓ api-source / required-path / required-path
+      ✓ api-source / api-filenames / lowercase-api-name:lib/api/view.tsx
+      ✓ api-source / api-filenames / lowercase-api-name:src/modules/api/user.ts
+      ✓ build-files / required-path / required-path
+      LINT PASS duration=64ms tests=4 failed=0 skipped=0 errors=0
+    exitCode: 0
+  - name: all-rules-failure
+    description: "An additional User.ts fails the lowercase check. The build rule still passes."
+    command: gh directory-canopy run --all
+    stdout: |
+      ✓ api-source / required-path / required-path
+      ✓ api-source / api-filenames / lowercase-api-name:lib/api/view.tsx
+      ✗ api-source / api-filenames / lowercase-api-name:src/modules/api/User.ts
+      ✓ api-source / api-filenames / lowercase-api-name:src/modules/api/user.ts
+      ✓ build-files / required-path / required-path
+      LINT FAIL duration=64ms tests=5 failed=1 skipped=0 errors=0
+      FAILED:
+      - api-source / api-filenames (script/check_api_names.ts) / lowercase-api-name:src/modules/api/User.ts
+        at src/modules/api/User.ts
+        Use a lowercase API filename.
+    exitCode: 1
 ```
 
 ### Example validators
@@ -620,90 +594,55 @@ print(json.dumps(respond(json.load(sys.stdin))))
 
 #### Runtime and output conventions
 
-```markdown
-### Rule values
+```yaml
+sections:
+  - title: Rule values
+    notes: |
+      values passes named settings to every script in a rule. The example uses requiredPath: "src/modules/api/user.ts" for a specific file, minSelectedFiles: 2 for a minimum file-count threshold, allowedExtensions: [".ts", ".tsx"] for a list of extensions, and requireLowercase: true for a toggle.
 
-`values` passes named settings to every script in a rule. The example uses
-`requiredPath: "src/modules/api/user.ts"` for a specific file,
-`minSelectedFiles: 2` for a minimum file-count threshold,
-`allowedExtensions: [".ts", ".tsx"]` for a list of extensions, and
-`requireLowercase: true` for a toggle.
+      A validator defines which keys it uses and what they mean. For example, a file-count validator would require minSelectedFiles to be a non-negative integer. Canopy passes the number 2 as a JSON number and preserves the order of string arrays. An omitted values block yields {}.
+  - title: Runtime and test alignment
+    notes: |
+      Use the same tooling conventions as gh flarebyte script and gh flarebyte e2e. Canopy invokes the runtime directly to deliver the JSON request on stdin and capture the response. A script without a dependency block uses the installed runtime. For dependencies, use the same locked project and dependency root as the Flarebyte suite when the script tests share its packages. Keep Bun entry points in the Bun project when using an isolated dependency root so imports resolve from its installed dependencies.
 
-A validator defines which keys it uses and what they mean. For example, a
-file-count validator would require `minSelectedFiles` to be a non-negative
-integer. Canopy passes the number `2` as a JSON number and preserves the order
-of string arrays. An omitted `values` block yields `{}`.
+      Continue to run integration tests with gh flarebyte e2e. Its Python mode discovers test_*.py with unittest and its Bun mode runs bun test with a JUnit reporter. A suite can invoke the Canopy CLI or replay JSON fixtures against rule scripts. Select the test suite's runtime in .gh-flarebyte.cue independently of the per-script runtime in .gh-directory-canopy.cue. A Python suite can exercise a rule that launches both runtimes.
 
-### Runtime and test alignment
+      For example, when the Python validator and its integration tests share a locked uv project at the repository root, set dependencies: {manager: "uv", root: "."} on the Canopy script entry. Use the same dependency block in the Flarebyte suite.
 
-Use the same tooling conventions as `gh flarebyte script` and `gh flarebyte e2e`. Canopy invokes the runtime directly to deliver the JSON request on stdin and capture the response. A script without a dependency block uses the installed runtime. For dependencies, use the same locked project and dependency root as the Flarebyte suite when the script tests share its packages. Keep Bun entry points in the Bun project when using an isolated dependency root so imports resolve from its installed dependencies.
+      For a Bun suite, use runtime: "bun" and dependencies: {manager: "bun", root: "."} when the repository root has the Bun project and lockfile.
+    flarebyteConfiguration: |
+      e2e: {
+        runtime: "python3"
+        root: "e2e"
+        dependencies: {manager: "uv", root: "."}
+      }
+  - title: Reporting alignment
+    notes: |
+      Flarebyte normalizes the test frameworks' native reports into per-test outcomes and a terminal summary. Canopy uses the same test and action keys as Flarebyte's Python E2E events, with optional diagnostic details. Scripts supply check results and Canopy computes the totals and formats the output. Canopy attributes failures using the configured script name, including when a script fails to start or return JSON. An empty check list contributes zero tests and passes if the script completed successfully.
 
-Continue to run integration tests with `gh flarebyte e2e`. Its Python mode discovers `test_*.py` with unittest and its Bun mode runs `bun test` with a JUnit reporter. A suite can invoke the Canopy CLI or replay JSON fixtures against rule scripts. Select the test suite's runtime in `.gh-flarebyte.cue` independently of the per-script runtime in `.gh-directory-canopy.cue`. A Python suite can exercise a rule that launches both runtimes.
+      Text mode uses the Flarebyte devOutput settings and symbols. When color is enabled, passing checks show a green ✓ and failing checks show a red ✗. The summary colors PASS green and FAIL red. Skipped checks use an uncolored ↷. color: "auto" follows the terminal and NO_COLOR disables color. The symbols and status words are also present in uncolored text. Example summary when a check fails:
 
-For example, when the Python validator and its integration tests share a locked uv project at the repository root, set `dependencies: {manager: "uv", root: "."}` on the Canopy script entry. Use the same dependency block in the Flarebyte suite.
+      Set devOutput.format: "json" for machine-readable output. This is a Canopy setting. It includes all check results regardless of style, color, or showPassed.
+    expectedOutputExcerpt: |
+      LINT FAIL duration=42ms tests=2 failed=1 skipped=0 errors=0
+      FAILED:
+      - api-source / required-path (script/check_required_path.py) / required-path
+        Expected src/modules/api/user.ts among the selected files.
+  - title: Script commands and version pins
+    notes: |
+      Canopy uses the JSON command field to distinguish help, values validation, and a full run. Help can describe the current contract even if the CUE entry pins an older version. Validate and run both require an exact version match and use the same values validator. Validate needs no candidate files. A run with invalid values stops before any checks and returns the same structured issues as validate.
 
-```cue
-e2e: {
-	runtime: "python3"
-	root: "e2e"
-	dependencies: {manager: "uv", root: "."}
-}
-```
+      For example, version 2 of the Python sample takes requiredPath. When the configuration still pins version 1, the script reports the mismatch and advises renaming values.path to values.requiredPath before changing the version pin. Then run gh directory-canopy validate api-source to check the updated values. Version numbers describe the script's configuration contract independently of the Directory Canopy release version.
+  - title: Detailed report files
+    notes: |
+      A script can include reports: ["reports/canopy/api-source/required-path.json"] in its run or validate response after writing the file. Canopy lists these paths under the script that produced them. For example:
 
-For a Bun suite, use `runtime: "bun"` and `dependencies: {manager: "bun", root: "."}` when the repository root has the Bun project and lockfile.
-
-### Reporting alignment
-
-Flarebyte normalizes the test frameworks' native reports into per-test outcomes and a terminal summary. Canopy uses the same `test` and `action` keys as Flarebyte's Python E2E events, with optional diagnostic details. Scripts supply check results and Canopy computes the totals and formats the output. Canopy attributes failures using the configured script name, including when a script fails to start or return JSON. An empty check list contributes zero tests and passes if the script completed successfully.
-
-Text mode uses the Flarebyte `devOutput` settings and symbols. When color is enabled, passing checks show a green `✓` and failing checks show a red `✗`. The summary colors `PASS` green and `FAIL` red. Skipped checks use an uncolored `↷`. `color: "auto"` follows the terminal and `NO_COLOR` disables color. The symbols and status words are also present in uncolored text. Example summary when a check fails:
-
-```text
-LINT FAIL duration=42ms tests=2 failed=1 skipped=0 errors=0
-FAILED:
-- api-source / required-path (script/check_required_path.py) / required-path
-  Expected src/modules/api/user.ts among the selected files.
-```
-
-Set `devOutput.format: "json"` for machine-readable output. This is a Canopy setting. It includes all check results regardless of `style`, `color`, or `showPassed`.
-
-### Script commands and version pins
-
-Canopy uses the JSON `command` field to distinguish help, values validation,
-and a full run. Help can describe the current contract even if the CUE entry
-pins an older version. Validate and run both require an exact version match
-and use the same values validator. Validate needs no candidate files. A run
-with invalid values stops before any checks and returns the same structured
-issues as validate.
-
-For example, version 2 of the Python sample takes `requiredPath`. When the
-configuration still pins version 1, the script reports the mismatch and advises
-renaming `values.path` to `values.requiredPath` before changing the version pin.
-Then run `gh directory-canopy validate api-source` to check the updated values.
-Version numbers describe the script's configuration contract independently of
-the Directory Canopy release version.
-
-### Detailed report files
-
-A script can include `reports: ["reports/canopy/api-source/required-path.json"]`
-in its run or validate response after writing the file. Canopy lists these
-paths under the script that produced them. For example:
-
-```text
-Report: api-source / required-path — reports/canopy/api-source/required-path.json
-```
-
-The paths are relative to the project root. Scripts choose the report's format
-and contents. Check results and validation issues still appear in the command
-output, so opening a report is optional.
-
-### Script timeouts
-
-`scriptTimeoutSeconds` defaults to 30 for the project. An entry can set
-`timeoutSeconds` to override it. In the example configuration, the Python
-script inherits 30 seconds and the Bun script gets 60 seconds. Each `help`,
-`validate`, or `run` invocation gets its own deadline. A timeout is reported
-as a script execution error, and remaining scripts still run.
+      The paths are relative to the project root. Scripts choose the report's format and contents. Check results and validation issues still appear in the command output, so opening a report is optional.
+    expectedOutputExcerpt: |
+      Report: api-source / required-path — reports/canopy/api-source/required-path.json
+  - title: Script timeouts
+    notes: |
+      scriptTimeoutSeconds defaults to 30 for the project. An entry can set timeoutSeconds to override it. In the example configuration, the Python script inherits 30 seconds and the Bun script gets 60 seconds. Each help, validate, or run invocation gets its own deadline. A timeout is reported as a script execution error, and remaining scripts still run.
 ```
 
 ### Script protocol and result examples

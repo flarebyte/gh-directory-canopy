@@ -1,0 +1,10 @@
+command: gh directory-canopy describe api-source --format text
+stdout: |
+  api-source
+  Description: TypeScript API source under src/ and lib/.
+  Purpose: Keep request handling easy to locate.
+  Architecture notes: API modules translate requests into application calls.
+  Responsibilities:
+  - Parse incoming requests.
+  - Map application results to responses.
+exitCode: 0

@@ -1,0 +1,30 @@
+notes: |
+  The examples use the configured rules and candidate paths in the file-selection section.
+  Filter runs no validators.
+examples:
+  - name: one-rule
+    description: "Each line is a relative file path. No matches yield empty text or an empty JSON array."
+    command: gh directory-canopy filter api-source --format text
+    stdout: |
+      lib/api/view.tsx
+      src/modules/api/user.ts
+    exitCode: 0
+  - name: all-rules
+    description: "Each heading identifies a rule. Rules with no matches still have a heading."
+    command: gh directory-canopy filter --all --format text
+    stdout: |
+      [api-source]
+      lib/api/view.tsx
+      src/modules/api/user.ts
+
+      [build-files]
+      Makefile
+      tools/Makefile
+    exitCode: 0
+  - name: all-rule-counts
+    description: "A tab separates each rule name and count. Rules with no matches return zero."
+    command: gh directory-canopy filter --all --count --format text
+    stdout: |
+      api-source	2
+      build-files	2
+    exitCode: 0

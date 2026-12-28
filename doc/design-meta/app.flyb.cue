@@ -87,7 +87,7 @@ notes: [{
 }, {
 	name:     "canopy.describe-text"
 	title:    "Describe text output"
-	filepath: "examples/describe-output.md"
+	filepath: "examples/describe-output.yaml"
 	labels: ["cli", "example"]
 }, {
 	name:     "canopy.describe-json"
@@ -108,7 +108,7 @@ notes: [{
 }, {
 	name:     "canopy.filter-text"
 	title:    "Filter text output"
-	filepath: "examples/filter-output.md"
+	filepath: "examples/filter-output.yaml"
 	labels: ["cli", "example"]
 }, {
 	name:     "canopy.filter-json"
@@ -128,12 +128,12 @@ notes: [{
 }, {
 	name:     "canopy.tooling"
 	title:    "Runtime and output conventions"
-	filepath: "examples/tooling.md"
+	filepath: "examples/tooling.yaml"
 	labels: ["tooling"]
 }, {
 	name:     "canopy.run-output"
 	title:    "Success and failure examples"
-	filepath: "examples/run-output.md"
+	filepath: "examples/run-output.yaml"
 	labels: ["cli", "example", "reporting"]
 }]
 
