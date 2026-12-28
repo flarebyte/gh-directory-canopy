@@ -1,0 +1,17 @@
+locator: internal/canopy/inspect.go
+meta:
+  architecture_notes: Inspection results share the same file selection as the rule filter.
+  function_list:
+    - describeRules
+    - filterRules
+    - writeCounts
+    - writeJSON
+  import_files_list:
+    - encoding/json
+    - fmt
+    - io
+    - strings
+  language: go
+  purpose: Render rule metadata, matched paths, and match counts.
+  responsibilities:
+    - Emit text or JSON and preserve configuration order.

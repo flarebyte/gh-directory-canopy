@@ -4,6 +4,8 @@ meta:
     - DirectoryCanopyTest
   function_list: []
   import_files_list:
+    - csv
+    - json
     - os
     - pathlib
     - subprocess
@@ -13,8 +15,12 @@ meta:
   method_list:
     - DirectoryCanopyTest.invoke
     - DirectoryCanopyTest.setUpClass
+    - DirectoryCanopyTest.test_describe_reads_configuration_without_git_or_script_files
+    - DirectoryCanopyTest.test_filter_matches_design_example_from_nested_directory
     - DirectoryCanopyTest.test_help
     - DirectoryCanopyTest.test_unknown_command
   testcase_titles_list:
+    - DirectoryCanopyTest.test_describe_reads_configuration_without_git_or_script_files
+    - DirectoryCanopyTest.test_filter_matches_design_example_from_nested_directory
     - DirectoryCanopyTest.test_help
     - DirectoryCanopyTest.test_unknown_command

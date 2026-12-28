@@ -1,0 +1,26 @@
+locator: internal/canopy/config.go
+meta:
+  architecture_notes: An embedded CUE schema defines the accepted fields and defaults.
+  function_list:
+    - loadConfig
+    - parseConfig
+    - validateName
+  import_files_list:
+    - cuelang.org/go/cue
+    - cuelang.org/go/cue/cuecontext
+    - embed
+    - errors
+    - fmt
+    - io/fs
+    - os
+    - path
+    - path/filepath
+    - strings
+    - unicode
+  language: go
+  method_list:
+    - fileFiltervalidate
+    - rulevalidate
+  purpose: Load and validate the nearest Directory Canopy configuration.
+  responsibilities:
+    - Discover the project root and validate rule identities and filters.

@@ -1,0 +1,29 @@
+locator: internal/canopy/files.go
+meta:
+  architecture_notes: Git enumerates candidates and Go standard-library functions evaluate filters.
+  function_list:
+    - discoverFiles
+    - globMatch
+    - regularCandidate
+    - selectFiles
+  import_files_list:
+    - bytes
+    - context
+    - errors
+    - fmt
+    - io/fs
+    - os
+    - os/exec
+    - path
+    - path/filepath
+    - slices
+    - strings
+    - unicode/utf8
+  language: go
+  method_list:
+    - fileFiltermatches
+    - filterMatchall
+    - filterMatchany
+  purpose: Discover candidate paths and select files for a rule.
+  responsibilities:
+    - Keep discovery scoped to the project and apply include and exclude rules.

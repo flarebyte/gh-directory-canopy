@@ -1,6 +1,6 @@
 # Technical design
 
-The Go entry point at `cmd/gh-directory-canopy` handles command-line arguments and routes help to stdout and usage errors to stderr. Its argument handler returns an exit code to the executable. Directory reference commands and their storage format are future design work.
+The Go entry point at `cmd/gh-directory-canopy` hands off to `internal/canopy`. Canopy resolves the project root, validates the CUE configuration, and renders `describe` and `filter` output. File discovery uses Git and applies the filters with Go's standard library. Script execution is future work.
 
 The [design report](doc/design/design.md) records the specification and open questions. Its sources live in [doc/design-meta](doc/design-meta/AGENTS.md).
 

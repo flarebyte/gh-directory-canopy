@@ -5,7 +5,8 @@ meta:
     - main
     - run
   import_files_list:
-    - fmt
+    - context
+    - github.com/flarebyte/gh-directory-canopy/internal/canopy
     - io
     - os
   language: go
